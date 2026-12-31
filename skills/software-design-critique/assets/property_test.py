@@ -14,7 +14,9 @@ MAX_EXAMPLES = 1000
 @settings(max_examples=MAX_EXAMPLES)
 @given(st.lists(st.integers(-5, 5)).map(sorted), st.integers(-6, 6))
 def test_matches_reference(a, key):
-    assert search(a, key) == (key in a)
+    # Python -O removes an assert statement, including the call to search.
+    if search(a, key) != (key in a):
+        raise AssertionError("search disagrees with membership")
 
 if __name__ == '__main__':
     test_matches_reference()

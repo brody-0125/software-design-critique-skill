@@ -12,8 +12,8 @@ confirmed_rejection() {
       grep -Eq "^Incomplete comparison at case [1-9][0-9]*: $checker did not return a Boolean literal[.]$" out.txt &&
         ! grep -Fq 'cases compared' out.txt ;;
     python:1)
-      grep -Fq 'assert search(a, key) == (key in a)' out.txt &&
-        grep -Fxq 'AssertionError' out.txt &&
+      grep -Fq 'raise AssertionError("search disagrees with membership")' out.txt &&
+        grep -Fxq 'AssertionError: search disagrees with membership' out.txt &&
         ! grep -Fq 'no counterexample' out.txt ;;
     sale:1)
       grep -Fxq 'Error: Invariant q_inv is violated.' out.txt &&
