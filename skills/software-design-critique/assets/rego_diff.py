@@ -38,10 +38,17 @@ real = json.loads(p.stdout).get('result', [{'expressions': [{'value': []}]}])[0]
 if len(real) != len(cases): sys.exit('Unexpected number of results. Check the query path and the default value.')
 
 bad = 0
-for c, r in zip(cases, real):
+for index, (c, r) in enumerate(zip(cases, real), 1):
     sub = [(P.K[k], BoolVal(k in c)) for k in P.ATTRS]
     sub += [(P.V[k], P.V[k].sort().cast(c.get(k, P.ATTRS[k][0]))) for k in P.ATTRS]
-    m = is_true(simplify(substitute(model, *sub)))
+    decision = simplify(substitute(model, *sub))
+    if not (is_true(decision) or is_false(decision)):
+        print(f'Incomplete comparison at case {index}: model did not return a Boolean literal.', file=sys.stderr)
+        sys.exit(2)
+    if not isinstance(r, bool):
+        print(f'Incomplete comparison at case {index}: query did not return a Boolean literal.', file=sys.stderr)
+        sys.exit(2)
+    m = is_true(decision)
     if m != r:
         bad += 1
         if bad <= 10: print('Mismatch:', c, 'model =', m, 'opa =', r)
