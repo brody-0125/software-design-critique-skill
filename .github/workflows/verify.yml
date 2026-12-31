@@ -19,6 +19,9 @@ jobs:
       - name: Run positive and negative checks
         shell: bash
         run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          java -version
           python3 -m venv "$RUNNER_TEMP/venv"
           source "$RUNNER_TEMP/venv/bin/activate"
           export SDC_TOOLS="$RUNNER_TEMP/verification-tools"

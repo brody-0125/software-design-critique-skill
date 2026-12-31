@@ -54,7 +54,7 @@ Review this design with software-design-critique: docs/payment-retry.md
 ## Requirements
 
 - Python 3 and a POSIX shell for verification
-- Java for Quint and Alloy, and Node.js for Quint
+- Java 21 and Node.js for the Quint checks. Quint downloads a checker that requires Java 21. Alloy also runs on this JDK.
 - Network access the first time a tool is installed
 
 `scripts/setup.sh` downloads tools from their official releases and package registries into `~/.software-design-critique`. Set `SDC_TOOLS` to change the location. OPA and Dafny install automatically on Linux and macOS; Dafny has no automatic install on Linux arm64.
