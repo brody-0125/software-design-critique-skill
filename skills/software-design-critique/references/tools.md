@@ -2,6 +2,11 @@
 
 In the commands, replace `$S` with the path to this skill folder and `$T` with the path to the tools folder. The tools folder is `~/.software-design-critique`; set the `SDC_TOOLS` environment variable to change it. Copy templates into your working folder before editing them.
 
+## Running checks
+
+- Give every check a time limit, for example `timeout 300`. If it runs out, shrink the model and report the smaller bounds instead of repeating the same run.
+- Stop only processes you started, by their process ID. Do not stop processes by name; others may be running the same tool.
+
 ## Policies: Z3
 
 ```

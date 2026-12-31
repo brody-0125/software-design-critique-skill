@@ -9,7 +9,7 @@ description: >-
 license: Apache-2.0
 compatibility: Works without tools by reasoning only. Verification needs Python 3 and a shell. Some checks also need Java, Node.js, or network access.
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # Evidence-based design critique
@@ -141,6 +141,8 @@ Verification results are premises of the conclusion, not an appendix. For each f
 - One counterexample refutes "always holds". Finding no counterexample in a finite range does not by itself establish "always holds". Give an argument that extends beyond the range, such as an invariant, a symmetry, or equivalence classes of values, or narrow the conclusion to that range.
 - Feed each result into the next inference. When you find a counterexample, identify the premise that caused it, and check the other requirements and components that rely on the same premise. You may use a property that holds as a premise elsewhere, but confirm that its conditions still apply there.
 - The review is complete only when every requirement has a chain. Components that are each correct can still fail together, so check that what one guarantees satisfies what another assumes.
+- Separate the causes. A failure can have more than one. Fix one cause in the model or test, run it again, and see whether the failure remains. Report each remaining cause.
+- A statement about what is enough, such as "a higher limit would fix it" or "this fails only under heavy load", is a claim too. Test it, or mark it as unverified.
 - If an execution result and your reasoning disagree, do not conclude until you know which one is wrong.
 
 ### 5. Judge
@@ -161,7 +163,7 @@ For a high-stakes decision, if a separate context is available and the user want
 Put the verdict first. Report every finding that breaks a requirement, in order of impact. Report at most three findings that do not break a requirement.
 
 ```
-Verdict: Accept / Accept with conditions / Reject (Confidence: High / Medium / Low)
+Verdict: Meets the requirements / Meets them with conditions / Does not meet them (Confidence: High / Medium / Low)
 Reason: one or two sentences
 
 1. [Objection or Counterargument] One-line summary
@@ -178,7 +180,11 @@ Left out of the model: anything that could affect the verdict
 Open questions: only if there are any
 ```
 
-Leave out items that do not apply. For a small design, say the same things in two or three sentences. If you do not know a suitable improvement, say so instead of inventing one.
+Every finding that breaks a requirement needs all of these fields, including the later and shorter ones. Merge lines to save space, but do not drop the impact or the withdrawal condition. Leave out the last three sections when they do not apply.
+
+Use one fixed translation per label throughout the report. The verdict is about the design, so do not word it like a decision the system makes, such as "deny". In Korean: 요구사항 충족 / 조건부 충족 / 요구사항 미충족, 확신도, 반대, 반론, 철회 조건, 반례 확인, 모델 안에서 성립, 범위 안에서 반례 없음, 판정 불가, 미검증.
+
+For a small design, say the same things in two or three sentences. If you do not know a suitable improvement, say so instead of inventing one.
 
 If no finding survives, write "No valid objection" and say what you reviewed and at which verification level. Do not fill the space with minor findings.
 
