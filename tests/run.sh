@@ -76,6 +76,19 @@ Q="$SDC_TOOLS/node_modules/.bin/quint"
 expect_rejection 'Quint: the atomic model can sell' sale "$Q" verify concurrency.qnt --main=atomic --invariant=neverSold --backend=tlc
 has "$("$Q" verify concurrency.qnt --main=racy --invariant=noOversell --backend=tlc 2>&1 || true)" '[violation]' 'Quint: finds the race condition'
 has "$("$Q" verify concurrency.qnt --main=atomic --invariant=noOversell --backend=tlc 2>&1 || true)" '[ok]' 'Quint: the atomic design holds'
+# Run the guide's model so the warning stays tied to the pinned adapter.
+sed -n '/^module progress {$/,/^}$/p' "$S/references/tools.md" > progress.qnt
+"$Q" typecheck progress.qnt
+verify_phase() { "$Q" verify "$1" --main=progress --invariant="$2" --backend=tlc; }
+o="$(verify_phase progress.qnt safe 2>&1)" || { echo "$o"; bad 'Quint: check the deadlock flag'; }
+has "$o" '[ok]' 'Quint: the stalled model still satisfies the safety bound'
+expect_rejection 'Quint: the work guard exposes the stall' stalled verify_phase progress.qnt notStuck
+sed "s/action step = \(.*\)/action step = any { \1, phase' = phase }/" progress.qnt > idle.qnt
+grep -Fq "phase' = phase }" idle.qnt || bad 'Quint: missing idle action'
+expect_rejection 'Quint: idle is not work' stalled verify_phase idle.qnt notStuck
+sed 's/phase < 1/phase < 2/' progress.qnt > finish.qnt
+o="$(verify_phase finish.qnt notStuck 2>&1)" || { echo "$o"; bad 'Quint: unexpected stall'; }
+has "$o" '[ok]' 'Quint: the corrected guard allows work until termination'
 o="$(java -jar "$SDC_TOOLS/alloy.jar" exec -f -o out relations.als 2>&1)"
 grep -Eq 'run +reachable +.*[[:space:]]SAT[[:space:]]*$' <<<"$o" || { echo "$o"; bad 'Alloy: no witness for reachable'; }
 ok 'Alloy: the fixed rule allows a user'

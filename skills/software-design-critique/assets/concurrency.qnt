@@ -14,7 +14,7 @@ module stock {
     pc' = pc.set(w, if (stock > 0) "sold" else "rejected") }
   action step = { nondet w = WORKERS.oneOf()
     any { check(w), act(w), reserve(w), stutter } }
-  // Keeps finished states from being reported as deadlocks
+  // Idle is always possible. Do not count it as work when checking for stalls.
   action stutter = all { stock' = stock, pc' = pc }
   // Reachability check: this is expected to be violated
   val neverSold = WORKERS.filter(w => pc.get(w) == "sold").size() == 0

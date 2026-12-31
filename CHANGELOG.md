@@ -10,6 +10,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Clarify that the pinned Quint command skips TLC deadlock checks. The guide now shows how to distinguish a stalled state from normal termination even when idle steps are possible.
+
 - The self-tests now copy only the templates they use. A Python cache in the assets directory no longer stops the runner before the first check.
 
 - `property_test.py` still compares the implementation with the reference under `python -O` and `-OO`. Previously, Python could remove the comparison and the script would report no counterexample.
