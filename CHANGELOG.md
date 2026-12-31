@@ -10,6 +10,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The self-tests now copy only the templates they use. A Python cache in the assets directory no longer stops the runner before the first check.
+
 - `property_test.py` still compares the implementation with the reference under `python -O` and `-OO`. Previously, Python could remove the comparison and the script would report no counterexample.
 
 - The self-tests now require a successful request in each fixed policy and a sale in the atomic reservation model. Previously, they could pass even when no request or sale could succeed.

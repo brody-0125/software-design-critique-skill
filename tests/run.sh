@@ -5,12 +5,34 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; S="$ROOT/skills/software-design-critique"
 export SDC_TOOLS="${SDC_TOOLS:-$HOME/.software-design-critique}"
-W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT; cp "$S"/assets/* "$W"; cd "$W"
+W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
+# Copy the inputs for this mode, not local files or Python's __pycache__.
+stage_assets() {
+  local src="$1" dest="$2"
+  cp "$src"/{policy_z3.py,policy.rego,rego_diff.py,property_test.py,trace_quota.json} "$dest" || return 1
+  if [ "${3:-}" = --all ]; then
+    cp "$src"/{concurrency.qnt,relations.als,search.dfy} "$dest"
+  fi
+}
+stage_assets "$S/assets" "$W" "${1:-}"
+cd "$W"
 ok() { echo "ok   $1"; }
 bad() { echo "FAIL $1"; exit 1; }
 has() { grep -qF -- "$2" <<<"$1" || { echo "$1"; bad "$3"; }; ok "$3"; }
 source "$ROOT/tests/rejections.sh"
 check_failure_modes
+
+# Exercise the same copy step without touching the original templates.
+mkdir -p fixture/__pycache__ staged
+stage_assets "$S/assets" fixture "${1:-}"
+stage_assets fixture staged "${1:-}"
+[ ! -e staged/__pycache__ ] || bad 'Copied a Python cache'
+cmp property_test.py staged/property_test.py
+mv fixture/property_test.py held-back.py
+if stage_assets fixture staged "${1:-}" 2>/dev/null; then
+  bad 'A missing template passed staging'
+fi
+ok 'Staging: ignore caches but require the templates'
 
 bash "$S/scripts/setup.sh" policy rego algorithm >/dev/null
 o="$(python3 policy_z3.py)"
