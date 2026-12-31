@@ -36,6 +36,11 @@ o="$(python3 finite.py)"
 ok 'Property tests: a two-key search reports its own budget'
 sed 's/lo = m + 1/lo = m + 2/' property_test.py > mutant.py
 expect_rejection 'Property tests: the mutant is caught' python python3 mutant.py
+for mode in -O -OO; do
+  o="$(python3 "$mode" finite.py)"
+  [ "$o" = 'no counterexample found (configured max_examples=17)' ] || bad "Unexpected $mode report: $o"
+  expect_rejection "Property tests: $mode still catches the mutant" python python3 "$mode" mutant.py
+done
 o="$(python3 "$S/scripts/trace.py" trace_quota.json out.svg)"
 has "$o" 'Original (limit 10) | first diverging step: 3' 'Diagram: finds the diverging step'
 python3 -c 'import xml.dom.minidom as m; m.parse("out.svg")'; ok 'Diagram: valid SVG'
