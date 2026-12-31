@@ -9,17 +9,18 @@ W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT; cp "$S"/assets/* "$W"; cd "$W"
 ok() { echo "ok   $1"; }
 bad() { echo "FAIL $1"; exit 1; }
 has() { grep -qF -- "$2" <<<"$1" || { echo "$1"; bad "$3"; }; ok "$3"; }
-fails() { local n="$1"; shift; if "$@" >out.txt 2>&1; then cat out.txt; bad "$n"; fi; ok "$n"; }
+source "$ROOT/tests/rejections.sh"
+check_failure_modes
 
 bash "$S/scripts/setup.sh" policy rego algorithm >/dev/null
 o="$(python3 policy_z3.py)"
 has "$o" 'old: deny suspended accounts | counterexample' 'Z3: finds a counterexample in the broken policy'
 has "$o" 'new: deny suspended accounts | holds in the model' 'Z3: the fixed policy holds'
 has "$(python3 rego_diff.py policy.rego old)" 'mismatches: 0' 'OPA: the model matches the policy'
-fails 'OPA: a different policy is reported as a mismatch' python3 rego_diff.py policy.rego new
+expect_rejection 'OPA: a different policy is reported as a mismatch' opa python3 rego_diff.py policy.rego new
 python3 property_test.py >/dev/null; ok 'Property tests: the correct implementation passes'
 sed 's/lo = m + 1/lo = m + 2/' property_test.py > mutant.py
-fails 'Property tests: the mutant is caught' python3 mutant.py
+expect_rejection 'Property tests: the mutant is caught' python python3 mutant.py
 o="$(python3 "$S/scripts/trace.py" trace_quota.json out.svg)"
 has "$o" 'Original (limit 10) | first diverging step: 3' 'Diagram: finds the diverging step'
 python3 -c 'import xml.dom.minidom as m; m.parse("out.svg")'; ok 'Diagram: valid SVG'
@@ -34,4 +35,4 @@ grep -E 'check +v1 .*[^N]SAT' <<<"$o" >/dev/null && ok 'Alloy: finds a counterex
 grep -E 'check +v2 .*UNSAT' <<<"$o" >/dev/null && ok 'Alloy: the fixed rule holds within scope' || { echo "$o"; bad 'Alloy v2'; }
 "$SDC_TOOLS/dafny/dafny" verify search.dfy >/dev/null; ok 'Dafny: binary search is proved'
 sed 's/lo := m + 1/lo := m/' search.dfy > bad.dfy
-fails 'Dafny: broken code is rejected' "$SDC_TOOLS/dafny/dafny" verify bad.dfy
+expect_rejection 'Dafny: broken code is rejected' dafny "$SDC_TOOLS/dafny/dafny" verify bad.dfy
