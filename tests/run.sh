@@ -14,6 +14,8 @@ check_failure_modes
 
 bash "$S/scripts/setup.sh" policy rego algorithm >/dev/null
 o="$(python3 policy_z3.py)"
+grep -Fxq 'new: is any request allowed? | yes' <<<"$o" || { echo "$o"; bad 'Z3: no witness for the new policy'; }
+ok 'Z3: the new policy allows a request'
 has "$o" 'old: deny suspended accounts | counterexample' 'Z3: finds a counterexample in the broken policy'
 has "$o" 'new: deny suspended accounts | holds in the model' 'Z3: the fixed policy holds'
 has "$(python3 rego_diff.py policy.rego old)" 'mismatches: 0' 'OPA: the model matches the policy'
@@ -43,9 +45,13 @@ ok 'Diagram: compare scalar values before formatting'
 [ "${1:-}" = --all ] || exit 0
 bash "$S/scripts/setup.sh" architecture relations proof >/dev/null
 Q="$SDC_TOOLS/node_modules/.bin/quint"
+# A model that never sells also satisfies noOversell. Require a sale first.
+expect_rejection 'Quint: the atomic model can sell' sale "$Q" verify concurrency.qnt --main=atomic --invariant=neverSold --backend=tlc
 has "$("$Q" verify concurrency.qnt --main=racy --invariant=noOversell --backend=tlc 2>&1 || true)" '[violation]' 'Quint: finds the race condition'
 has "$("$Q" verify concurrency.qnt --main=atomic --invariant=noOversell --backend=tlc 2>&1 || true)" '[ok]' 'Quint: the atomic design holds'
 o="$(java -jar "$SDC_TOOLS/alloy.jar" exec -f -o out relations.als 2>&1)"
+grep -Eq 'run +reachable +.*[[:space:]]SAT[[:space:]]*$' <<<"$o" || { echo "$o"; bad 'Alloy: no witness for reachable'; }
+ok 'Alloy: the fixed rule allows a user'
 grep -E 'check +v1 .*[^N]SAT' <<<"$o" >/dev/null && ok 'Alloy: finds a counterexample to the broken rule' || { echo "$o"; bad 'Alloy v1'; }
 grep -E 'check +v2 .*UNSAT' <<<"$o" >/dev/null && ok 'Alloy: the fixed rule holds within scope' || { echo "$o"; bad 'Alloy v2'; }
 "$SDC_TOOLS/dafny/dafny" verify search.dfy >/dev/null; ok 'Dafny: binary search is proved'

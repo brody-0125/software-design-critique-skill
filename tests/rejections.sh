@@ -15,6 +15,10 @@ confirmed_rejection() {
       grep -Fq 'assert search(a, key) == (key in a)' out.txt &&
         grep -Fxq 'AssertionError' out.txt &&
         ! grep -Fq 'no counterexample' out.txt ;;
+    sale:1)
+      grep -Fxq 'Error: Invariant q_inv is violated.' out.txt &&
+        grep -Eq 'atomic_stock_pc = .*"sold"' out.txt &&
+        grep -Fq '[violation]' out.txt ;;
     dafny:4)
       grep -Eq 'bad[.]dfy[(][0-9]+,[0-9]+[)]: Error: cannot prove termination' out.txt &&
         grep -Eq 'program verifier finished with [0-9]+ verified, 1 error$' out.txt ;;
@@ -40,6 +44,8 @@ check_failure_modes() {
      confirmed_rejection python bash -c 'echo "RuntimeError: fixture"; exit 1' ||
      confirmed_rejection python bash -c 'echo "AssertionError"; exit 1' ||
      confirmed_rejection dafny bash -c 'echo "bad.dfy(7,2): Error: assertion might not hold"; exit 4' ||
+     confirmed_rejection sale bash -c 'echo "[violation] reached a deadlock"; exit 1' ||
+     confirmed_rejection sale bash -c 'echo "Error: Invariant q_inv is violated."; echo "[violation]"; exit 1' ||
      confirmed_rejection dafny bash -c 'exit 124' ||
      confirmed_rejection opa ./nonexistent-checker ||
      confirmed_rejection opa true; then
