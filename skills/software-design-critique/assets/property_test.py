@@ -9,10 +9,13 @@ def search(a, key):
         else: hi = m
     return lo < len(a) and a[lo] == key
 
-@settings(max_examples=1000)
+MAX_EXAMPLES = 1000
+
+@settings(max_examples=MAX_EXAMPLES)
 @given(st.lists(st.integers(-5, 5)).map(sorted), st.integers(-6, 6))
 def test_matches_reference(a, key):
     assert search(a, key) == (key in a)
 
 if __name__ == '__main__':
-    test_matches_reference(); print('no counterexample in 1000 examples')
+    test_matches_reference()
+    print(f'no counterexample found (configured max_examples={MAX_EXAMPLES})')

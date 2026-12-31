@@ -13,7 +13,8 @@ confirmed_rejection() {
         ! grep -Fq 'cases compared' out.txt ;;
     python:1)
       grep -Fq 'assert search(a, key) == (key in a)' out.txt &&
-        grep -Fxq 'AssertionError' out.txt ;;
+        grep -Fxq 'AssertionError' out.txt &&
+        ! grep -Fq 'no counterexample' out.txt ;;
     dafny:4)
       grep -Eq 'bad[.]dfy[(][0-9]+,[0-9]+[)]: Error: cannot prove termination' out.txt &&
         grep -Eq 'program verifier finished with [0-9]+ verified, 1 error$' out.txt ;;
