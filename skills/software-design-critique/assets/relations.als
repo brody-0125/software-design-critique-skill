@@ -1,4 +1,4 @@
-// 역할 상속을 포함한 권한 관계. check는 SAT이면 반례가 있다는 뜻이다.
+// Permissions with role inheritance. For check, SAT means there is a counterexample.
 sig Role { inherits: set Role }
 sig User { roles: set Role }
 one sig Admin extends Role {}
@@ -11,6 +11,6 @@ assert v2 { no u: Suspended | allowV2[u] }
 assert directOnly { all u: User | allowV2[u] implies Admin in u.roles }
 check v1 for 5
 check v2 for 5
-// 직접 부여된 관리자만 허용되는가. 상속 때문에 반례가 나온다
+// Is only a directly assigned Admin allowed? Inheritance yields a counterexample
 check directOnly for 5
 run reachable { some u: User | allowV2[u] } for 5

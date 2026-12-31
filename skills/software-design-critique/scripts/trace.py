@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""여러 주체의 반례를 시퀀스 다이어그램 SVG로 그린다.
-사용법: trace.py 입력.json 출력.svg    입력 형식은 assets/trace_quota.json을 본다."""
+"""Draw a counterexample with several actors as a sequence diagram in SVG.
+Usage: trace.py input.json output.svg    See assets/trace_quota.json for the input format."""
 import json, sys
 from html import escape
 
 GAP, COL, ROW, LEFT = 150, 96, 60, 70
 
 def width(s): return sum(12 if ord(c) > 0x2e7f else 7 for c in s)
-def fail(m): sys.exit('입력 오류: ' + m)
+def fail(m): sys.exit('Input error: ' + m)
 
 def text(x, y, s, cls='s', a='middle'):
     return f'<text class="{cls}" x="{x}" y="{y}" text-anchor="{a}">{escape(str(s))}</text>'
@@ -21,7 +21,7 @@ def case(c, spec, top):
     o = [text(20, top + 16, c['name'], 'h', 'start')]
     split = None; down = {}; dashed = []
     for i, st in enumerate(steps):
-        if len(st['values']) != len(cols): fail(f"{c['name']} {i+1}단계의 values 개수가 columns와 다르다")
+        if len(st['values']) != len(cols): fail(f"{c['name']}, step {i+1}: values and columns differ in length")
         if split is None and len(set(map(str, st['values']))) > 1: split = i
         if 'offline' in st: down[st['offline']] = y0 + i * ROW
         if 'online' in st and st['online'] in down: dashed.append((st['online'], down.pop(st['online']), y0 + i * ROW))
@@ -39,15 +39,15 @@ def case(c, spec, top):
         y = y0 + i * ROW
         for ar in st.get('arrows', []):
             for k in ('from', 'to'):
-                if ar[k] not in X: fail(f"없는 주체: {ar[k]}")
+                if ar[k] not in X: fail(f"unknown actor: {ar[k]}")
             a, b = X[ar['from']], X[ar['to']]; d = 1 if b > a else -1
-            if width(ar['text']) > abs(b - a) - 16: fail(f"화살표 글이 길다: {ar['text']}")
+            if width(ar['text']) > abs(b - a) - 16: fail(f"arrow text is too long: {ar['text']}")
             o.append(f'<path class="arr" d="M{a+5*d} {y}H{b-6*d}M{b-12*d} {y-4}L{b-6*d} {y}L{b-12*d} {y+4}"/>' + text((a + b) / 2, y - 9, ar['text']))
         if 'offline' in st:
             x = X[st['offline']]; o.append(f'<path class="cut" d="M{x-5} {y-5}l10 10m0 -10l-10 10"/>')
         for nt in st.get('notes', []):
-            if nt['at'] not in X: fail(f"없는 주체: {nt['at']}")
-            if width(nt['text']) > GAP - 24: fail(f"메모가 길다: {nt['text']}")
+            if nt['at'] not in X: fail(f"unknown actor: {nt['at']}")
+            if width(nt['text']) > GAP - 24: fail(f"note is too long: {nt['text']}")
             o.append(text(X[nt['at']] + 12, y + 18 if st.get('arrows') else y + 4, nt['text'], 's', 'start'))
         for x, v in zip(cx, st['values']):
             bad = limit is not None and isinstance(v, (int, float)) and v > limit or v in spec.get('bad', [])
@@ -61,7 +61,7 @@ def main():
     body, y, w = [], 14, 0
     for c in spec['cases']:
         o, y, r, split = case(c, spec, y); body += o; w = max(w, r + 12); y += 18
-        print(c['name'], '| 값이 처음 갈라지는 단계:', '없음' if split is None else split + 1)
+        print(c['name'], '| first diverging step:', 'none' if split is None else split + 1)
     css = '''text{font-family:system-ui,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR",sans-serif;font-size:12px;fill:#444}
 .h{font-size:14px;font-weight:600;fill:#111}.v{font-size:14px;fill:#111}.badt{font-size:14px;font-weight:600;fill:#8f1f1f}
 .bg{fill:#fff}.band{fill:#fff3d6}.bad{fill:#fbe3e3;stroke:#b33;stroke-width:.7}

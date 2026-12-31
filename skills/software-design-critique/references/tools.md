@@ -1,38 +1,39 @@
-# 도구 사용법
+# Using the tools
 
-명령의 `$S`에는 이 스킬 폴더의 경로를, `$T`에는 도구 폴더의 경로를 넣는다. 도구 폴더는 `~/.software-design-critique`이고 환경 변수 `SDC_TOOLS`로 바꿀 수 있다. 템플릿은 작업 폴더에 복사한 뒤 고친다.
+In the commands, replace `$S` with the path to this skill folder and `$T` with the path to the tools folder. The tools folder is `~/.software-design-critique`; set the `SDC_TOOLS` environment variable to change it. Copy templates into your working folder before editing them.
 
-## 정책: Z3
+## Policies: Z3
 
 ```
 bash $S/scripts/setup.sh policy
 python3 policy_z3.py
 ```
 
-- 규칙은 `true`, `isnt`, `eq`로 옮긴다. 값이 없는 경우를 false와 구분하기 위해서다.
-- 정수 오버플로가 관심사이면 Int 대신 BitVec을 쓴다. BitVec의 `<`는 부호 있는 비교이고, 부호 없는 비교는 ULT다.
-- 문자열 정규식, 비선형 산술, 한정자는 판정 불가가 되기 쉽다. 열거형이나 유한한 경우로 줄인다.
+- Translate rules with `true`, `isnt`, and `eq`. They keep a missing value distinct from false.
+- If integer overflow matters, use BitVec instead of Int. On BitVec, `<` is a signed comparison; use ULT for unsigned.
+- String regular expressions, nonlinear arithmetic, and quantifiers often end up undetermined. Reduce them to enumerations or finite cases.
 
-## 정책: Rego 대조
+## Policies: comparing against Rego
 
 ```
 bash $S/scripts/setup.sh rego
 python3 rego_diff.py policy.rego old
 ```
 
-- policy_z3.py와 같은 폴더에서 실행한다. 두 번째 인자는 그 파일에서 증명한 식의 이름이다. 정책 패키지가 authz가 아니면 `--query`, OPA 1.0 이전 문법이면 `--v0`를 쓴다.
-- 불일치가 0이어야 Z3 결과를 실제 정책에 적용한다. 수치와 문자열은 ATTRS에 넣은 값에서만 비교한 것이므로 그 범위를 결과에 적는다.
-- rego_diff.py는 `data` 문서, 외부 조회, 시간에 의존하는 규칙을 다루지 않는다. 이런 정책은 원문을 그대로 OPA로 실행하고, 요구사항에서 따로 쓴 판정 함수와 전수 비교하는 스크립트를 새로 쓴다.
-- 여러 사례를 한 쿼리로 평가할 때는 값을 먼저 변수에 묶는다. `with data.users as c.users`처럼 `data`에서 온 참조를 바로 넣으면 오류 없이 모두 거부로 나올 수 있다. 허용 건수가 0이 아닌지 확인한다.
+- Run it in the same folder as policy_z3.py. The second argument is the name of the formula you proved in that file. Use `--query` if the policy package is not authz, and `--v0` for syntax older than OPA 1.0.
+- Apply the Z3 result to the real policy only when there are 0 mismatches. Numbers and strings are compared only at the values listed in ATTRS, so report that range with the result.
+- rego_diff.py does not handle `data` documents, external lookups, or time-dependent rules. For such policies, run the original in OPA unchanged, and write a script that compares it exhaustively with a decision function written separately from the requirements.
+- When you evaluate many cases in one query, bind the values to variables first. Passing a reference that comes from `data` directly, as in `with data.users as c.users`, can silently turn every result into a denial. Check that the number of allowed cases is not 0.
 
-```
-[r | c := data.cases[_]; i := c.input; u := c.users
-     r := data.authz.allow with input as i with data.users as u]
-```
-- `not input.x`는 x가 false일 때뿐 아니라 없을 때도 성립한다. 거부 조건에 쓰면 조회 실패가 허용으로 이어질 수 있다.
-- Cedar 정책이면 Z3로 옮기기 전에 Cedar의 `symcc` 분석을 먼저 검토한다. 이 템플릿에서는 시험하지 않았다.
+  ```
+  [r | c := data.cases[_]; i := c.input; u := c.users
+       r := data.authz.allow with input as i with data.users as u]
+  ```
 
-## 아키텍처: Quint
+- `not input.x` holds when x is missing as well as when it is false. Used in a deny condition, it can turn a failed lookup into an allow.
+- For Cedar policies, consider Cedar's own `symcc` analysis before translating to Z3. It has not been tested with these templates.
+
+## Architecture: Quint
 
 ```
 bash $S/scripts/setup.sh architecture
@@ -42,28 +43,28 @@ $Q run concurrency.qnt --main=racy --invariant=noOversell --max-steps=10
 $Q verify concurrency.qnt --main=atomic --invariant=noOversell --backend=tlc
 ```
 
-- verify는 첫 실행에서 검증기를 내려받으므로 네트워크가 필요하다.
-- run은 무작위 실행이다. 위반이 없어도 '범위 안에서 반례 없음'이다.
-- verify의 기본 백엔드 Apalache는 단계 수가 제한된다. `--backend=tlc`는 유한한 모델의 모든 상태를 탐색한다. 어느 쪽이든 작업자 수 같은 상수의 범위를 적는다.
-- 출력 끝의 `[ok]`나 `[violation]`과 그 원인을 읽는다. 'reached a deadlock'은 속성 위반이 아니라 다음 단계가 없다는 뜻이다. 정상 종료라면 stutter 액션을 둔다.
-- 큰 모델은 한 번에 하나씩 검사한다. 동시에 돌리면 메모리나 포트가 모자라 결과 없이 끝날 수 있다. `[ok]`나 `[violation]`이 없으면 판정 불가다.
-- 교과서의 Raft나 2PC를 재현하지 말고, 대상 코드와 문서에 있는 동작을 옮긴다. 액션마다 근거가 되는 코드나 문장을 적는다.
-- 코드에서 여러 단계인 일을 한 액션으로 합치면 경쟁 상태가 사라진다.
-- 메시지 유실, 중복, 재시도, 프로세스 중단은 별도 액션으로 넣는다.
-- 저장소에 이미 TLA+ 명세가 있으면 옮기지 말고 TLC로 그대로 검사한다.
+- The first `verify` downloads the checker, so it needs network access.
+- `run` executes randomly. No violation still means only "No counterexample within bounds".
+- The default `verify` backend, Apalache, limits the number of steps. `--backend=tlc` explores every state of a finite model. Either way, report the bounds on constants such as the number of workers.
+- Read the final `[ok]` or `[violation]` and its cause. "reached a deadlock" means that no next step exists, not that the property was violated. If that is normal termination, add a stutter action.
+- Check large models one at a time. In parallel they can run out of memory or ports and end without a result. With neither `[ok]` nor `[violation]`, the result is undetermined.
+- Do not reproduce textbook Raft or 2PC. Model the behavior in the code and documents under review, and note the code or sentence behind each action.
+- Merging work that takes several steps in the code into one action hides race conditions.
+- Model message loss, duplication, retries, and process crashes as separate actions.
+- If the repository already has a TLA+ specification, check it with TLC as it is instead of translating it.
 
-## 권한 관계: Alloy
+## Permission relationships: Alloy
 
 ```
 bash $S/scripts/setup.sh relations
 java -jar $T/alloy.jar exec -f -o out relations.als
 ```
 
-- check의 SAT는 반례 있음, UNSAT는 지정한 범위 안에서 반례 없음이다. run은 반대로 SAT가 사례 있음이다.
-- 반례 내용은 out 폴더의 파일에 있다.
-- 역할 상속, 그룹 중첩, 위임처럼 관계의 깊이가 문제일 때 쓴다. 평면적인 조건은 Z3가 낫다.
+- For `check`, SAT means there is a counterexample and UNSAT means there is none within the given scope. For `run`, SAT means an instance exists.
+- The counterexamples are in the files under the out folder.
+- Use it when the depth of relationships matters, as in role inheritance, nested groups, and delegation. Z3 is better for flat conditions.
 
-## 알고리즘
+## Algorithms
 
 ```
 bash $S/scripts/setup.sh algorithm
@@ -71,17 +72,17 @@ python3 property_test.py
 crosshair check --analysis_kind=PEP316 target.py
 ```
 
-- 코드가 있으면 그 언어의 속성 기반 테스트로 실제 코드를 시험한다. Kotlin과 Java는 Kotest나 jqwik, TypeScript는 fast-check가 있다.
-- 순서: 속성 기반 테스트, 필요하면 Dafny.
+- If code exists, test the real code with property-based tests in its own language: Kotest or jqwik for Kotlin and Java, fast-check for TypeScript.
+- Start with property-based tests, and move to Dafny only if needed.
 
 ```
 bash $S/scripts/setup.sh proof
 $T/dafny/dafny verify search.dfy
 ```
 
-- Dafny가 증명하는 것은 Dafny로 다시 쓴 코드다. 운영 코드와의 대응은 따로 확인한다.
-- requires가 너무 강하거나 ensures가 너무 약하지 않은지 원문과 대조한다. assume이나 axiom을 남기지 않는다.
+- Dafny proves the code as rewritten in Dafny. Check separately that it corresponds to the production code.
+- Compare `requires` and `ensures` with the original requirements to make sure they are not too strong or too weak. Leave no `assume` or `axiom` behind.
 
-## Lean과 Rocq
+## Lean and Rocq
 
-기본으로 쓰지 않는다. 기존 증명이 있거나 사용자가 요청할 때만 쓴다. Coq의 현재 이름은 Rocq다. Lean은 설치 용량이 크다(압축을 풀면 3GB 이상).
+Do not use these by default. Use them only when a proof already exists or the user asks. Rocq is the current name of Coq. Lean is a large install, over 3 GB unpacked.

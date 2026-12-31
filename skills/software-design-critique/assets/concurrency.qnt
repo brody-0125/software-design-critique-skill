@@ -1,4 +1,4 @@
-// 확인 후 차감(racy)과 원자적 예약(atomic)을 비교한다. 상태, 액션, 속성을 대상 설계에 맞게 바꾼다.
+// Compares check-then-act (racy) with an atomic reservation (atomic). Adapt the state, actions, and property.
 module stock {
   const ATOMIC: bool
   pure val WORKERS = Set("w1", "w2", "w3")
@@ -14,11 +14,11 @@ module stock {
     pc' = pc.set(w, if (stock > 0) "sold" else "rejected") }
   action step = { nondet w = WORKERS.oneOf()
     any { check(w), act(w), reserve(w), stutter } }
-  // 할 일이 끝난 상태를 교착으로 오인하지 않게 한다
+  // Keeps finished states from being reported as deadlocks
   action stutter = all { stock' = stock, pc' = pc }
-  // 도달성 점검: 위반으로 나와야 정상이다
+  // Reachability check: this is expected to be violated
   val neverSold = WORKERS.filter(w => pc.get(w) == "sold").size() == 0
-  // 지켜야 할 속성
+  // The property that must hold
   val noOversell = WORKERS.filter(w => pc.get(w) == "sold").size() <= 1
 }
 module racy { import stock(ATOMIC = false).* }

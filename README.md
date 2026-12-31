@@ -4,7 +4,7 @@
 
 An [Agent Skill](https://agentskills.io) that reviews software architecture, algorithm, and policy designs. Each finding comes with a counterexample, an execution result, or a proof, plus the condition under which the finding should be withdrawn. If nothing breaks a requirement, it says so instead of inventing objections.
 
-The skill uses the open `SKILL.md` format and does not depend on a specific vendor. The instructions are written in Korean; answers follow the user's language.
+The skill uses the open `SKILL.md` format and does not depend on a specific vendor. Answers follow the user's language.
 
 ## What it does
 

@@ -1,4 +1,4 @@
-"""구현과 느리지만 명백한 구현을 비교한다. 대상 함수와 전략을 바꾼다."""
+"""Compare an implementation with a slow but obvious one. Replace the function and the strategies."""
 from hypothesis import given, settings, strategies as st
 
 def search(a, key):
@@ -15,4 +15,4 @@ def test_matches_reference(a, key):
     assert search(a, key) == (key in a)
 
 if __name__ == '__main__':
-    test_matches_reference(); print('1000회 안에서 반례 없음')
+    test_matches_reference(); print('no counterexample in 1000 examples')

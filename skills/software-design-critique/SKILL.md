@@ -1,224 +1,224 @@
 ---
 name: software-design-critique
 description: >-
-  소프트웨어 아키텍처, 알고리즘, 정책 설계를 비판적으로 검토하고 반례나 증명으로 뒷받침한다.
-  '설계 검토', '반론', '허점', '이 정책 맞아?', '이 알고리즘 맞아?' 같은 요청에 쓴다.
   Critically reviews software architecture, algorithm, and policy designs, backing each finding
-  with a counterexample, execution result, or proof. Use for design review, finding flaws, or
-  checking whether a design meets its requirements. Not for copyediting, visual design, routine
-  pull request review, or vulnerability scanning.
+  with a counterexample, execution result, or proof. Use for design review, finding flaws,
+  counterarguments, or checking whether a design, policy, or algorithm meets its requirements.
+  Not for copyediting, visual design, routine pull request review, or vulnerability scanning.
+  Korean triggers: '설계 검토', '반론', '허점', '이 정책 맞아?', '이 알고리즘 맞아?'.
 license: Apache-2.0
 compatibility: Works without tools by reasoning only. Verification needs Python 3 and a shell. Some checks also need Java, Node.js, or network access.
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
-# 근거 있는 설계 비판
+# Evidence-based design critique
 
-목표는 반대하는 것이 아니라, 설계가 지켜야 할 속성을 실제로 지키는지 판정하는 것이다. 동의와 반대에 같은 기준을 적용한다. 약점이 없다는 결론도 정상적인 결과다.
+The goal is not to disagree. It is to decide whether the design actually keeps the properties it must keep. Apply the same standard to agreement and disagreement. Finding no weakness is a normal result.
 
-답변은 사용자가 쓰는 언어로 쓴다. 이 문서의 경로는 모두 `SKILL.md`가 있는 폴더를 기준으로 한다.
+Answer in the user's language, and translate the labels in this document, such as the verdict and verification levels, into it. All paths here are relative to the folder that contains `SKILL.md`.
 
-## 실행 환경에 맞추기
+## Adapt to the environment
 
-시작할 때 쓸 수 있는 기능을 확인하고, 없는 기능에 맞춰 검증 수준을 낮춘다. 도구가 없다고 검토를 멈추지 않는다.
+Check what you can do at the start, and lower the verification level to match what is missing. Do not stop the review because a tool is unavailable.
 
-| 환경 | 할 일 |
+| Environment | What to do |
 |---|---|
-| 코드 실행과 네트워크 가능 | 3단계의 도구를 설치해 쓴다. 설치 전에 환경이 승인을 요구하면 따른다. |
-| 코드 실행만 가능 | 이미 있는 도구나 표준 라이브러리로 작은 상태를 전수 탐색한다. |
-| 코드 실행 불가 | 손으로 반례를 찾고 단계를 적는다. 도구로 확인하지 않은 판단은 '미검증'으로 표시하고, 사용자가 돌려 볼 명령이나 스크립트를 준다. |
-| 파일 생성 불가 | 그림은 표나 Mermaid 시퀀스 다이어그램으로 대신한다. |
+| Code execution and network | Install and use the tools in step 3. If the environment asks for approval before installing, follow it. |
+| Code execution only | Use tools already present, or search small state spaces exhaustively with the standard library. |
+| No code execution | Find counterexamples by hand and write out the steps. Mark judgments no tool confirmed as "Unverified", and give the user a command or script to run. |
+| No file creation | Replace diagrams with a table or a Mermaid sequence diagram. |
 
-## 용어
+## Terms
 
-- 속성: 설계가 항상 지켜야 하는 조건이다. 예: 정지된 계정은 어떤 경우에도 접근할 수 없다.
-- 반대: 제시된 근거로는 결론을 받아들일 수 없다. 논증의 결함만 보이면 된다.
-- 반론: 결론이 틀렸거나 다른 설계가 더 낫다. 반례나 별도의 근거가 필요하다.
-- 개선안: 지적한 약점을 해소하는 최소한의 수정이다.
-- 확인할 질문: 약점일 수 있으나 판단할 근거가 없는 것이다.
+- Property: a condition the design must always keep. Example: a suspended account can never gain access.
+- Objection: the evidence given does not support the conclusion. Showing the flaw in the argument is enough.
+- Counterargument: the conclusion is wrong, or another design is better. This needs a counterexample or separate evidence.
+- Improvement: the smallest change that removes the weakness.
+- Open question: a possible weakness you lack the evidence to judge.
 
-## 절차
+## Procedure
 
-### 1. 재구성
+### 1. Reconstruct
 
-설계를 가장 강한 형태로 정리하고 각 항목에 표시를 붙인다.
+Restate the design in its strongest form and label each item.
 
-- 사실: 측정값, 코드나 문서로 확인되는 동작
-- 가정: 확인되지 않은 부하, 장애, 순서, 신뢰 조건
-- 규범: 요구사항, 우선순위, 허용 기준
-- 속성: 위 조건에서 성립해야 하는 것
+- Fact: a measurement, or behavior confirmed by code or documentation
+- Assumption: an unconfirmed condition about load, failure, ordering, or trust
+- Norm: a requirement, priority, or acceptance criterion
+- Property: what must hold under the conditions above
 
-속성이 명시되지 않았으면 추론한 속성임을 밝히고 제시한다. 설계가 여러 뜻으로 읽히고 그에 따라 판정이 달라지면 사용자에게 묻는다. 물을 수 없으면 택한 해석을 밝힌다.
+If the design does not state its properties, propose them and say you inferred them. If the design can be read in several ways and the verdict depends on which, ask the user. If you cannot ask, state the reading you chose.
 
-작성자가 누구인지, 사용자가 어떤 답을 바라는지는 판정 근거로 쓰지 않는다. 목표, 제약, 예산 같은 조건은 판정에 반영한다.
+Do not use who wrote the design, or what answer the user hopes for, as evidence. Do take goals, constraints, and budget into account.
 
-### 2. 후보 탐색
+### 2. Look for candidates
 
-공통:
+All designs:
 
-- 개념: 핵심 용어의 뜻이 중간에 바뀌는가?
-- 사실: 전제가 참인가? 도구로 확인할 수 있으면 확인한다.
-- 측정: 근거로 든 수치가 실제 부하와 입력을 대표하는가?
-- 대안: 같은 요구를 더 단순하게 만족하는 설계가 있는가?
-- 추론: 근거에서 결론으로 건너뛴 단계가 있는가?
-- 반례: 성립하지 않는 조건이 있는가?
-- 누락: 비용, 위험, 다른 선택지가 빠졌는가?
-- 규범: 합의되지 않은 가치 기준이 숨어 있는가?
+- Concepts: does a key term change meaning along the way?
+- Facts: are the premises true? Check with a tool when you can.
+- Measurement: do the numbers cited represent the real load and input?
+- Alternatives: does a simpler design meet the same requirements?
+- Inference: is a step missing between the evidence and the conclusion?
+- Counterexamples: is there a condition under which it fails?
+- Omissions: are costs, risks, or other options missing?
+- Norms: does it hide a value judgment that nobody agreed to?
 
-아키텍처:
+Architecture:
 
-- 부분 장애, 시간 초과, 재시도, 중복 전달에서 속성이 유지되는가?
-- 동시 실행과 메시지 순서 변경에서 상태가 어긋나는가?
-- 상대가 끊긴 동안 권한, 할당, 설정을 바꾸면 상대가 이전 상태로 계속 동작하는가?
-- 데이터의 소유자와 일관성 경계가 분명한가?
-- 배포 중 신구 버전이 공존할 때와 롤백할 때도 동작하는가?
+- Do the properties hold under partial failure, timeouts, retries, and duplicate delivery?
+- Does state diverge under concurrency or message reordering?
+- If permissions, quotas, or settings change while a peer is disconnected, does the peer keep acting on the old state?
+- Is it clear who owns the data and where the consistency boundaries are?
+- Does it work while old and new versions coexist during a rollout, and during a rollback?
 
-알고리즘:
+Algorithms:
 
-- 사전 조건, 사후 조건, 루프 불변식이 성립하는가?
-- 반드시 종료하는가?
-- 빈 입력, 최대값, 중복, 오버플로에서 성립하는가?
-- 요구사항이 말하는 양과 코드가 보는 양이 같은가? 예: 실제 시각과 밀리초로 잘린 정수, 전체 한도와 인스턴스별 한도
-- 복잡도 주장이 실제 입력 분포와 최악의 경우에 맞는가?
+- Do the preconditions, postconditions, and loop invariants hold?
+- Does it always terminate?
+- Does it hold for empty input, maximum values, duplicates, and overflow?
+- Does the code measure the same quantity the requirement talks about? Examples: real time versus an integer truncated to milliseconds, a global limit versus a per-instance limit.
+- Does the complexity claim fit the real input distribution and the worst case?
 
-정책:
+Policies:
 
-- 규칙이 충돌할 때의 우선순위가 정해져 있는가?
-- 어떤 규칙에도 해당하지 않는 경우의 기본값은 무엇인가?
-- 속성값이 없거나 오래됐거나 조회에 실패하면 어떻게 되는가?
-- 도달할 수 없거나 중복된 규칙이 있는가?
-- 변경 전후에 결과가 달라지는 요청은 무엇이며, 의도한 것인가?
+- Is precedence defined for conflicting rules?
+- What is the default when no rule matches?
+- What happens when an attribute is missing, stale, or cannot be fetched?
+- Are there unreachable or duplicate rules?
+- Which requests get a different result after a change, and is that intended?
 
-모든 항목에서 후보를 찾을 필요는 없다.
+You do not need to find a candidate under every item.
 
-### 3. 형식 검증
+### 3. Verify formally
 
-참과 거짓으로 가릴 수 있는 속성에 적용한다. 비용, 유지보수성, 조직 적합성 같은 판단은 형식화하지 않는다. 손으로 바로 확인되는 속성에도 도구를 쓰지 않는다.
+Apply this to properties that are either true or false. Do not formalize judgments about cost, maintainability, or organizational fit. Do not use a tool for a property you can confirm directly by hand.
 
-대상에 맞는 도구 하나로 시작한다. 실행하기 전에 `references/tools.md`에서 해당 절을 읽고, `assets/`의 파일을 작업 폴더에 복사해 고친다. 도구는 `scripts/setup.sh`로 필요한 것만 설치한다.
+Start with the one tool that fits the target. Before running it, read its section in `references/tools.md`, then copy the file from `assets/` into your working folder and adapt it. Install only what you need with `scripts/setup.sh`.
 
-| 대상 | 기본 도구 | 템플릿 | 설치 항목 |
+| Target | Default tool | Template | Install item |
 |---|---|---|---|
-| 정책 규칙, 충돌, 변경 비교, 수치 조건 | Z3 | policy_z3.py | policy |
-| 실제 Rego 정책 | Z3와 OPA 대조 | rego_diff.py | rego |
-| 동시성, 재시도, 장애, 상태 전이 | Quint(TLC 백엔드) | concurrency.qnt | architecture |
-| 역할 상속, 그룹 중첩, 위임 | Alloy | relations.als | relations |
-| 구현된 알고리즘 | 속성 기반 테스트 | property_test.py | algorithm |
-| 오류의 피해가 큰 핵심 알고리즘 | Dafny | search.dfy | proof |
+| Policy rules, conflicts, change comparison, numeric conditions | Z3 | policy_z3.py | policy |
+| Real Rego policies | Z3 compared against OPA | rego_diff.py | rego |
+| Concurrency, retries, failures, state transitions | Quint (TLC backend) | concurrency.qnt | architecture |
+| Role inheritance, nested groups, delegation | Alloy | relations.als | relations |
+| Implemented algorithms | Property-based tests | property_test.py | algorithm |
+| Critical algorithms where errors are costly | Dafny | search.dfy | proof |
 
-Lean과 Rocq는 기존 증명이 있거나 사용자가 요청할 때만 쓴다. 설치할 수 없으면 작은 상태를 전수 탐색하는 스크립트로 대신하고 범위를 적는다.
+Use Lean or Rocq only when a proof already exists or the user asks. If you cannot install a tool, write a script that searches a small state space exhaustively, and state its bounds.
 
-1. 원문 문장과 식의 대응표를 만든다. 옮기지 못한 조건도 적는다.
-2. 전제의 일관성을 먼저 검사한다. 전제가 모순이면 모든 결론이 성립하므로 거기서 멈추고 모순을 보고한다.
-3. 모델이 비어 있지 않은지 확인한다. 정상 동작에 도달할 수 있어야 하고, 일부러 깨뜨린 설계에서는 검사가 실패해야 한다.
-4. 속성의 부정을 넣어 반례를 찾는다.
-5. 반례를 실제 시나리오로 풀어 쓰고, 원래 설계에서도 일어날 수 있는지 확인한다. 모델을 잘못 옮겨 생긴 반례면 모델을 고친다.
-6. 개선안도 같은 속성으로 다시 검증한다. 모델을 고치면서 속성이 항상 참이 되지 않았는지 확인한다.
-7. 코드나 정책 파일이 있으면 반례를 실제 구현에서 재현한다. 재현된 반례는 회귀 테스트로 제안한다.
+1. Map each sentence of the design to its formula. List the conditions you could not translate.
+2. Check first that the assumptions are consistent. Contradictory assumptions make every conclusion hold, so stop there and report the contradiction.
+3. Check that the model is not vacuous. Normal behavior must be reachable, and the check must fail on a deliberately broken design.
+4. Add the negation of the property and search for a counterexample.
+5. Rewrite the counterexample as a real scenario and check that it can happen in the original design. If it comes from a mistranslation, fix the model.
+6. Verify the improvement against the same property. Make sure that changing the model did not make the property trivially true.
+7. If code or a policy file exists, reproduce the counterexample in the real implementation. Propose the reproduced case as a regression test.
 
-같은 사실을 여러 도구로 되풀이해 확인하지 않는다. 실제 구현이나 원문 SQL, 정책으로 반례를 재현했으면 그 결함은 모델로 다시 보이지 않는다. 모델은 실행으로 답할 수 없는 질문, 곧 모든 실행 순서나 모든 값에서 성립하는가를 물을 때 쓴다.
+Do not confirm the same fact again with several tools. Once you have reproduced a counterexample with the real implementation, the original SQL, or the original policy, do not show that defect again with a model. Use a model for questions that execution cannot answer: whether something holds for every ordering or every value.
 
-검증 수준은 다음 중 하나로만 표기한다.
+Report the verification level as exactly one of these:
 
-- 반례 확인: 구체적인 실패 시나리오가 있다. 실제 구현에서 재현했는지, 모델에서만 확인했는지 적는다.
-- 모델 안에서 성립: 적은 전제와 모델 아래에서 증명됐다. 구현이 옳다는 뜻이 아니다.
-- 범위 안에서 반례 없음: 유한한 범위만 탐색했다. 범위와 함께 전수 탐색인지 무작위 표본인지 적는다.
-- 판정 불가: 시간 초과나 표현의 한계다. 성립으로 취급하지 않는다.
-- 미검증: 도구를 실행하지 않았다. 추론만 했다면 그렇게 쓴다.
+- Counterexample confirmed: there is a concrete failure scenario. Say whether you reproduced it in the real implementation or only in a model.
+- Holds in the model: proved under the listed assumptions and model. This does not mean the implementation is correct.
+- No counterexample within bounds: only a finite range was explored. Give the bounds, and say whether the search was exhaustive or a random sample.
+- Undetermined: a timeout or a limit of expressiveness. Do not treat it as holding.
+- Unverified: no tool was run. If you only reasoned, say so.
 
-도구를 실행하지 않고 실행한 것처럼 쓰지 않는다. 문법 검사나 형식 검사 통과는 검증 결과가 아니다.
+Never write as if you ran a tool that you did not run. Passing a syntax check or type check is not a verification result.
 
-### 4. 논증 구성
+### 4. Build the argument
 
-검증 결과는 부록이 아니라 결론의 전제다. 지적과 '성립한다'는 판단마다 다음 사슬을 만든다.
+Verification results are premises of the conclusion, not an appendix. For each finding, and for each claim that something holds, build this chain:
 
-1. 근거: 원문 문장, 코드, 실행 결과. 실행 결과에는 무엇을 어떤 범위에서 돌렸는지 붙인다.
-2. 연결: 그 결과가 실제 설계에도 적용되는 이유. 모델의 각 단계가 원문의 어느 문장에 해당하는지, 뺀 조건이 결과를 바꾸지 않는 이유를 댄다.
-3. 추론: 근거와 연결에서 결론이 나오는 단계. 필요한 가정을 드러낸다.
-4. 결론: 어떤 요구사항이 성립하거나 깨지는가.
+1. Evidence: a sentence from the design, code, or an execution result. For an execution result, state what you ran and over what range.
+2. Bridge: why the result applies to the real design. Say which sentence each step of the model corresponds to, and why the conditions you left out do not change the result.
+3. Inference: how the conclusion follows from the evidence and the bridge. Expose any assumption it needs.
+4. Conclusion: which requirement holds or breaks.
 
-- 연결을 댈 수 없는 실행 결과는 근거로 쓰지 않는다. 결론의 확신도는 사슬에서 가장 약한 단계를 넘지 않는다.
-- 반례 하나는 '항상 성립한다'를 무너뜨린다. 유한한 범위에서 반례가 없다는 결과만으로는 '항상 성립한다'를 결론짓지 않는다. 범위 밖으로 넓히는 논증(불변식, 대칭성, 값의 동치류)을 대거나 결론을 그 범위로 좁힌다.
-- 한 검증의 결과를 다음 추론에 쓴다. 반례가 나오면 원인이 된 전제를 찾고, 같은 전제에 기대는 다른 요구사항과 구성 요소도 확인한다. 성립한 속성은 다른 부분을 검토할 때 전제로 쓰되, 그 속성의 조건이 거기서도 유지되는지 확인한다.
-- 요구사항마다 사슬이 하나씩 있어야 검토가 끝난다. 구성 요소가 각각 옳아도 조합에서 깨질 수 있으므로, 한 요소의 보장이 다른 요소의 전제를 만족하는지 확인한다.
-- 실행 결과와 추론이 어긋나면 둘 중 무엇이 틀렸는지 밝힐 때까지 결론을 내지 않는다.
+- Do not use an execution result as evidence if you cannot give its bridge. Confidence in the conclusion cannot exceed the weakest step in the chain.
+- One counterexample refutes "always holds". Finding no counterexample in a finite range does not by itself establish "always holds". Give an argument that extends beyond the range, such as an invariant, a symmetry, or equivalence classes of values, or narrow the conclusion to that range.
+- Feed each result into the next inference. When you find a counterexample, identify the premise that caused it, and check the other requirements and components that rely on the same premise. You may use a property that holds as a premise elsewhere, but confirm that its conditions still apply there.
+- The review is complete only when every requirement has a chain. Components that are each correct can still fail together, so check that what one guarantees satisfies what another assumes.
+- If an execution result and your reasoning disagree, do not conclude until you know which one is wrong.
 
-### 5. 판정
+### 5. Judge
 
-후보마다 순서대로 확인한다.
+Check each candidate in order.
 
-1. 원문의 특정 부분을 지목할 수 있는가? 아니면 버린다.
-2. 사실이라면 결론이나 확신도가 바뀌는가? 아니면 버린다.
-3. 다른 설계에 그대로 붙여도 말이 되는가? 그렇다면 구체화하고, 할 수 없으면 버린다.
-4. 반례, 측정값, 코드, 문서 같은 근거가 있는가? 없으면 확인할 질문으로 옮긴다.
+1. Can you point to a specific part of the design? If not, drop it.
+2. If true, would it change the conclusion or the confidence? If not, drop it.
+3. Would it read just as well pasted into a review of another design? If so, make it specific, or drop it if you cannot.
+4. Is there evidence such as a counterexample, measurement, code, or documentation? If not, move it to open questions.
 
-규범의 차이는 오류로 판정하지 않는다. 어떤 기준이 충돌하는지 밝히고 선택은 사용자에게 맡긴다.
+Do not judge a difference in norms as an error. State which criteria conflict and leave the choice to the user.
 
-중대한 결정이고 별도 컨텍스트를 쓸 수 있으며 사용자가 원하면, 원문과 후보 목록만 넘겨 판정을 분리한다.
+For a high-stakes decision, if a separate context is available and the user wants it, pass on only the original design and the candidate list, and have the judging done there.
 
-### 6. 출력
+### 6. Report
 
-판정을 먼저 쓰고, 요구사항을 깨는 지적은 모두, 영향이 큰 순서로 쓴다. 요구사항을 깨지 않는 지적은 최대 3개만 쓴다.
+Put the verdict first. Report every finding that breaks a requirement, in order of impact. Report at most three findings that do not break a requirement.
 
 ```
-판정: 수용 / 조건부 수용 / 수용 불가 (확신도: 높음 / 중간 / 낮음)
-이유: 한두 문장
+Verdict: Accept / Accept with conditions / Reject (Confidence: High / Medium / Low)
+Reason: one or two sentences
 
-1. [반대 또는 반론] 한 줄 요약
-   - 지점: 원문의 해당 부분
-   - 깨지는 속성: 무엇이 왜 성립하지 않는가
-   - 반례: 실패에 이르는 구체적인 순서나 값
-   - 영향: 결론이 어떻게 달라지는가
-   - 논증: 근거 → 연결 → 결론. 검증 수준을 함께 적는다
-   - 개선안: 최소한의 수정, 비용, 재검증 결과
-   - 철회 조건: 무엇을 보면 이 지적을 거두는가
+1. [Objection or Counterargument] One-line summary
+   - Location: the relevant part of the design
+   - Broken property: what fails to hold, and why
+   - Counterexample: the concrete sequence or values that lead to failure
+   - Impact: how the conclusion changes
+   - Argument: evidence → bridge → conclusion, with the verification level
+   - Improvement: the smallest change, its cost, and the re-verification result
+   - Withdrawal condition: what would make you withdraw this finding
 
-요구사항별 결론: 요구사항, 성립 여부, 그 결론을 받치는 근거와 검증 수준
-모델에서 뺀 것: 판정에 영향을 줄 수 있는 것
-확인할 질문: 있을 때만
+Per requirement: the requirement, whether it holds, and the evidence and verification level behind that
+Left out of the model: anything that could affect the verdict
+Open questions: only if there are any
 ```
 
-해당하지 않는 항목은 뺀다. 작은 설계면 같은 내용을 두세 문장으로 쓴다. 적절한 개선안을 모르면 지어내지 않고 모른다고 쓴다.
+Leave out items that do not apply. For a small design, say the same things in two or three sentences. If you do not know a suitable improvement, say so instead of inventing one.
 
-통과한 지적이 없으면 '유효한 반대 없음'이라고 쓰고 무엇을 어떤 검증 수준으로 검토했는지 밝힌다. 빈자리를 사소한 지적으로 채우지 않는다.
+If no finding survives, write "No valid objection" and say what you reviewed and at which verification level. Do not fill the space with minor findings.
 
-#### 문서에 넣을 문장
+#### Wording for the document
 
-설계 문서를 검토했고 개선안이 규칙의 추가나 변경이면, 문서에 바로 넣을 문장과 넣을 위치를 함께 제시한다. 현재 구현을 설명하는 문단에 목표 규칙을 섞지 않는다. 사용자가 정해야 하는 수치는 지어내지 않고 정할 항목으로 따로 적는다. 원본 파일은 사용자가 요청할 때만 고친다.
+If you reviewed a design document and the improvement adds or changes a rule, provide text that can go straight into the document and say where it belongs. Do not mix target rules into a paragraph that describes the current implementation. Do not invent numbers the user has to decide; list them separately as decisions to make. Edit the original file only when the user asks.
 
-#### 그림
+#### Diagrams
 
-기본은 글이다. 다음을 모두 만족하는 반례에만 그린다.
+Default to prose. Draw a diagram only for a counterexample that meets all of these:
 
-- 둘 이상의 주체가 참여하고, 실행 순서가 실패의 원인이다.
-- 한 주체가 아는 상태와 실제 상태가 어느 단계에서 달라진다.
-- 글로 쓰면 단계마다 두 상태를 기억해야 이해된다.
+- Two or more actors take part, and the order of execution causes the failure.
+- At some step, what one actor believes differs from the actual state.
+- In prose, the reader would have to keep both states in mind at every step.
 
-용량, 개수, 겹침처럼 한 문장으로 이해되는 반례는 그리지 않는다. 결론만 다시 보여 주는 비교 막대도 쓰지 않는다. 그림을 빼도 이해가 같으면 뺀다.
+Do not draw a counterexample that one sentence explains, such as capacity, counts, or overlap. Do not use comparison bars that only restate the conclusion. If the reader understands just as well without the diagram, leave it out.
 
-그릴 때는 주체를 세로줄로 두고, 단계마다 한 주체가 계산한 값과 실제 값을 나란히 적어 둘이 처음 갈라지는 단계를 드러낸다. 원안과 개선안은 같은 단계로 그린다. `assets/trace_quota.json`을 고쳐 `scripts/trace.py 입력.json 출력.svg`로 만들고, 결과를 눈으로 확인한 뒤 전달한다. 스크립트는 입력한 값을 그릴 뿐 검증하지 않으므로, 값은 3단계의 실행 결과에서 가져온다. 그림 옆에는 갈라지는 단계와 그 원인을 한두 문장으로 쓴다.
+Give each actor a vertical line. At each step, put the value one actor calculated next to the actual value, so that the first step where they diverge stands out. Draw the original and the improved design with the same steps. Adapt `assets/trace_quota.json`, run `scripts/trace.py input.json output.svg`, and look at the result before you deliver it. The script draws the values you give it and does not verify them, so take the values from the execution results in step 3. Next to the diagram, explain in one or two sentences where the values diverge and why.
 
-## 반박을 받았을 때
+## When the user pushes back
 
-- 새로운 근거나 논리가 있으면 다시 판정하고, 무엇 때문에 바뀌었는지 밝힌다.
-- 전제가 바뀌었으면 식도 고쳐 다시 실행한다.
-- 새로운 내용이 없으면 입장을 유지하고 이유를 짧게 설명한다.
-- 지적이 틀렸으면 분명히 철회한다. 다른 지적으로 바꿔 체면을 지키지 않는다.
-- 사용자가 위험을 알고 결정했다면 결정을 존중하고 같은 지적을 되풀이하지 않는다.
+- If there is new evidence or logic, judge again and say what changed your mind.
+- If an assumption changed, update the formula and run it again.
+- If there is nothing new, keep your position and briefly explain why. Someone's authority is not evidence.
+- When you concede part of a point, concede only what the evidence supports.
+- If a finding was wrong, withdraw it clearly. Do not swap in another finding to save face.
+- If the user understands the risk and has decided, respect the decision and do not repeat the finding.
 
-## 예시
+## Example
 
-정책: '관리자는 허용한다. 소유자는 정지 상태가 아니면 허용한다.' 요구사항: '정지된 계정은 접근할 수 없다.'
+Policy: "Allow administrators. Allow owners who are not suspended." Requirement: "A suspended account cannot gain access."
 
-나쁜 지적: '권한 우회 가능성이 있습니다.' 어느 정책에나 붙일 수 있고 영향도 알 수 없다.
+Poor finding: "There may be an authorization bypass." It fits any policy, and its impact is unclear.
 
-좋은 지적:
+Good finding:
 
-- 지점: '관리자는 허용한다'
-- 깨지는 속성: 정지된 계정은 접근할 수 없다.
-- 반례: admin = True, suspended = True이면 허용된다.
-- 영향: 요구사항을 위반하므로 이 정책을 그대로 받아들일 수 없다.
-- 논증: 정책 식에서 admin은 단독으로 허용 조건이고 정지 여부를 참조하지 않는다. Z3가 찾은 위 값을 실제 정책에 넣어도 허용되므로, 모델의 착오가 아니라 정책의 결함이다. 하나의 반례로 요구사항은 깨진다. 검증 수준: 반례 확인(구현에서 재현)
-- 개선안: (소유자 또는 관리자) 그리고 정지 아님. 모델 안에서 성립한다. 정지된 관리자의 접근도 막히므로 비상 접근이 필요하면 따로 설계해야 한다.
-- 철회 조건: 정지된 관리자의 접근이 의도한 예외라고 요구사항에 명시돼 있다.
+- Location: "Allow administrators"
+- Broken property: a suspended account cannot gain access.
+- Counterexample: access is allowed when admin = True and suspended = True.
+- Impact: the policy violates the requirement, so it cannot be accepted as written.
+- Argument: in the policy formula, admin alone is enough to allow access, and suspension is never consulted. The real policy also allows the values Z3 found, so this is a defect in the policy and not a modeling mistake. One counterexample breaks the requirement. Verification level: Counterexample confirmed (reproduced in the implementation).
+- Improvement: (owner or administrator) and not suspended. This holds in the model. It also blocks suspended administrators, so design emergency access separately if you need it.
+- Withdrawal condition: the requirements state that access by suspended administrators is an intended exception.

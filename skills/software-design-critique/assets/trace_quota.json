@@ -1,23 +1,23 @@
 {
-  "title": "연결이 끊긴 작업자의 할당량을 재할당할 때의 최대 사용량",
-  "desc": "위에서 아래로 시간이 흐른다. 노란 줄은 서버 계산과 최대 사용량이 처음 달라지는 단계이고, 빨간 칸은 한도 10를 넘는 값이다.",
-  "actors": ["작업자 A", "서버", "작업자 B"],
-  "columns": ["서버 계산", "최대 사용량"],
+  "title": "Maximum usage when the quota of a disconnected worker is reassigned",
+  "desc": "Time runs from top to bottom. The yellow band marks the first step where the server total and the maximum usage differ. Red cells exceed the limit of 10.",
+  "actors": ["Worker A", "Server", "Worker B"],
+  "columns": ["Server total", "Max usage"],
   "limit": 10,
   "cases": [
-    {"name": "원안 (한도 10)", "steps": [
-      {"arrows": [{"from": "서버", "to": "작업자 A", "text": "5 할당"}, {"from": "서버", "to": "작업자 B", "text": "5 할당"}], "values": [10, 10]},
-      {"offline": "작업자 A", "notes": [{"at": "작업자 A", "text": "연결 끊김"}], "values": [10, 10]},
-      {"arrows": [{"from": "서버", "to": "작업자 B", "text": "A의 몫 5 추가"}], "notes": [{"at": "작업자 A", "text": "5를 그대로 보유"}], "values": [10, 15]},
-      {"arrows": [{"from": "작업자 B", "to": "서버", "text": "10 사용"}], "values": [10, 15]},
-      {"online": "작업자 A", "arrows": [{"from": "작업자 A", "to": "서버", "text": "5 사용"}], "values": [15, 15]}
+    {"name": "Original (limit 10)", "steps": [
+      {"arrows": [{"from": "Server", "to": "Worker A", "text": "assign 5"}, {"from": "Server", "to": "Worker B", "text": "assign 5"}], "values": [10, 10]},
+      {"offline": "Worker A", "notes": [{"at": "Worker A", "text": "disconnected"}], "values": [10, 10]},
+      {"arrows": [{"from": "Server", "to": "Worker B", "text": "add A's 5"}], "notes": [{"at": "Worker A", "text": "still holds 5"}], "values": [10, 15]},
+      {"arrows": [{"from": "Worker B", "to": "Server", "text": "use 10"}], "values": [10, 15]},
+      {"online": "Worker A", "arrows": [{"from": "Worker A", "to": "Server", "text": "use 5"}], "values": [15, 15]}
     ]},
-    {"name": "개선안: 복귀한 작업자는 새로 예약", "steps": [
-      {"arrows": [{"from": "서버", "to": "작업자 A", "text": "5 할당"}, {"from": "서버", "to": "작업자 B", "text": "5 할당"}], "values": [10, 10]},
-      {"offline": "작업자 A", "notes": [{"at": "작업자 A", "text": "연결 끊김"}], "values": [10, 10]},
-      {"arrows": [{"from": "서버", "to": "작업자 B", "text": "A의 몫 5 추가"}], "notes": [{"at": "작업자 A", "text": "확인 전 사용 불가"}], "values": [10, 10]},
-      {"arrows": [{"from": "작업자 B", "to": "서버", "text": "10 사용"}], "values": [10, 10]},
-      {"online": "작업자 A", "arrows": [{"from": "작업자 A", "to": "서버", "text": "새 예약 요청"}], "notes": [{"at": "서버", "text": "잔액 0, 대기"}], "values": [10, 10]}
+    {"name": "Improved: a returning worker reserves again", "steps": [
+      {"arrows": [{"from": "Server", "to": "Worker A", "text": "assign 5"}, {"from": "Server", "to": "Worker B", "text": "assign 5"}], "values": [10, 10]},
+      {"offline": "Worker A", "notes": [{"at": "Worker A", "text": "disconnected"}], "values": [10, 10]},
+      {"arrows": [{"from": "Server", "to": "Worker B", "text": "add A's 5"}], "notes": [{"at": "Worker A", "text": "5 not usable yet"}], "values": [10, 10]},
+      {"arrows": [{"from": "Worker B", "to": "Server", "text": "use 10"}], "values": [10, 10]},
+      {"online": "Worker A", "arrows": [{"from": "Worker A", "to": "Server", "text": "new reservation"}], "notes": [{"at": "Server", "text": "0 left, waits"}], "values": [10, 10]}
     ]}
   ]
 }
