@@ -10,6 +10,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- `trace.py` compares scalar values before formatting the diagram. A change from `10` to `10.0` no longer moves the first divergence. A number still differs from a string or Boolean.
+
 - `property_test.py` now reports the configured Hypothesis budget instead of claiming that it checked 1,000 examples. A finite strategy can run out of inputs sooner.
 
 - Stop `rego_diff.py` with exit code 2 when the simplified model result or OPA query result is not a Boolean literal. Previously a symbolic expression could match false, and 0 or 1 could match a Boolean.
