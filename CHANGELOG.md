@@ -10,6 +10,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The self-tests now require a successful request in each fixed policy and a sale in the atomic reservation model. Previously, they could pass even when no request or sale could succeed.
+
 - `trace.py` compares scalar values before formatting the diagram. A change from `10` to `10.0` no longer moves the first divergence. A number still differs from a string or Boolean.
 
 - `property_test.py` now reports the configured Hypothesis budget instead of claiming that it checked 1,000 examples. A finite strategy can run out of inputs sooner.
