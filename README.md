@@ -1,0 +1,79 @@
+# software-design-critique
+
+[한국어](README.ko.md)
+
+An [Agent Skill](https://agentskills.io) that reviews software architecture, algorithm, and policy designs. Each finding comes with a counterexample, an execution result, or a proof, plus the condition under which the finding should be withdrawn. If nothing breaks a requirement, it says so instead of inventing objections.
+
+The skill uses the open `SKILL.md` format and does not depend on a specific vendor. The instructions are written in Korean; answers follow the user's language.
+
+## What it does
+
+1. Restates the design as facts, assumptions, norms, and properties that must hold.
+2. Looks for failures such as concurrency, retries, stale state, missing attributes, boundary values, and rule conflicts.
+3. Checks properties with a tool that fits the problem.
+4. Links each result to a conclusion, and labels how strongly it was verified.
+5. Keeps or withdraws findings based on new evidence, not on pressure.
+
+| Target | Default tool |
+|---|---|
+| Policy rules and policy changes | Z3 |
+| Real Rego policies | Z3 compared against OPA |
+| Concurrency, retries, failures | Quint with the TLC backend |
+| Role inheritance and delegation | Alloy |
+| Implemented algorithms | Property-based tests |
+| Critical algorithms | Dafny |
+
+Tools are optional and installed only when needed. Without code execution, the skill reasons by hand and marks those judgments as unverified.
+
+## Install
+
+Copy `skills/software-design-critique` into the skills folder your agent reads. Keep the folder name.
+
+| Agent | Project folder | Personal folder |
+|---|---|---|
+| Cursor | `.agents/skills/` or `.cursor/skills/` | `~/.agents/skills/` or `~/.cursor/skills/` |
+| ChatGPT desktop app, Codex CLI and IDE extension | `.agents/skills/` | `~/.agents/skills/` |
+| Other Agent Skills clients | See the client's documentation | See the client's documentation |
+
+For example, to install it for both Cursor and Codex:
+
+```bash
+git clone https://github.com/brody-0125/software-design-critique-skill.git
+mkdir -p ~/.agents/skills
+cp -r software-design-critique-skill/skills/software-design-critique ~/.agents/skills/
+```
+
+ChatGPT on the web and mobile loads skills through plugins, so a standalone folder may not be available there. If your client does not support skills, attach `SKILL.md` to the conversation and ask the agent to follow it. Supporting files are then unavailable unless you attach them too.
+
+## Use
+
+```text
+Review this design with software-design-critique: docs/payment-retry.md
+```
+
+## Requirements
+
+- Python 3 and a POSIX shell for verification
+- Java for Quint and Alloy, and Node.js for Quint
+- Network access the first time a tool is installed
+
+`scripts/setup.sh` downloads tools from their official releases and package registries into `~/.software-design-critique`. Set `SDC_TOOLS` to change the location. OPA and Dafny install automatically on Linux and macOS; Dafny has no automatic install on Linux arm64.
+
+## Test
+
+```bash
+tests/run.sh        # Z3, OPA, property tests, diagrams
+tests/run.sh --all  # also Quint, Alloy, Dafny
+```
+
+The tests check that each template accepts a correct design and rejects a broken one. They have been run on Linux x86_64 only.
+
+## Limits
+
+- A property that holds in a model does not prove that the implementation is correct.
+- In small internal trials, a strong model without this skill found the same seeded defects. The skill did not improve the detection rate. It changed how claims were verified and recorded, and it used more tokens and time.
+- The skill has not been tested in Cursor or ChatGPT yet. It follows the shared format those products document.
+
+## License
+
+[Apache License 2.0](LICENSE). The verification tools have their own licenses and are not included in this repository.
