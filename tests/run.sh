@@ -18,6 +18,11 @@ has "$o" 'old: deny suspended accounts | counterexample' 'Z3: finds a counterexa
 has "$o" 'new: deny suspended accounts | holds in the model' 'Z3: the fixed policy holds'
 has "$(python3 rego_diff.py policy.rego old)" 'mismatches: 0' 'OPA: the model matches the policy'
 expect_rejection 'OPA: a different policy is reported as a mismatch' opa python3 rego_diff.py policy.rego new
+# Adapt only the temporary copies. Both comparisons used to exit 0.
+echo "partial = Or(old, Bool('unbound'))" >> policy_z3.py
+printf '\ndefault count := 0\ncount := 1 if allow\n' >> policy.rego
+expect_rejection 'OPA: a symbolic result is incomplete' model python3 rego_diff.py policy.rego partial
+expect_rejection 'OPA: numeric results are not Booleans' query python3 rego_diff.py policy.rego old --query data.authz.count
 python3 property_test.py >/dev/null; ok 'Property tests: the correct implementation passes'
 sed 's/lo = m + 1/lo = m + 2/' property_test.py > mutant.py
 expect_rejection 'Property tests: the mutant is caught' python python3 mutant.py

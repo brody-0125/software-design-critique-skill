@@ -10,4 +10,6 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Stop `rego_diff.py` with exit code 2 when the simplified model result or OPA query result is not a Boolean literal. Previously a symbolic expression could match false, and 0 or 1 could match a Boolean.
+
 - The Rego, Python and Dafny negative self-tests now require evidence of the expected rejection. A tool failure alone no longer counts as a detected defect.

@@ -8,6 +8,9 @@ confirmed_rejection() {
     opa:1)
       # Three attributes, each true, false, or absent.
       grep -Eq '^27 cases compared, mismatches: ([1-9]|1[0-9]|2[0-7])$' out.txt ;;
+    model:2|query:2)
+      grep -Eq "^Incomplete comparison at case [1-9][0-9]*: $checker did not return a Boolean literal[.]$" out.txt &&
+        ! grep -Fq 'cases compared' out.txt ;;
     python:1)
       grep -Fq 'assert search(a, key) == (key in a)' out.txt &&
         grep -Fxq 'AssertionError' out.txt ;;
