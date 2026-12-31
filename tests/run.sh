@@ -37,6 +37,8 @@ expect_rejection 'Property tests: the mutant is caught' python python3 mutant.py
 o="$(python3 "$S/scripts/trace.py" trace_quota.json out.svg)"
 has "$o" 'Original (limit 10) | first diverging step: 3' 'Diagram: finds the diverging step'
 python3 -c 'import xml.dom.minidom as m; m.parse("out.svg")'; ok 'Diagram: valid SVG'
+python3 "$ROOT/tests/trace_values.py" "$S/scripts/trace.py"
+ok 'Diagram: compare scalar values before formatting'
 
 [ "${1:-}" = --all ] || exit 0
 bash "$S/scripts/setup.sh" architecture relations proof >/dev/null

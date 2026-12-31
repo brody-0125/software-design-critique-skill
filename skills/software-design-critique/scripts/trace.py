@@ -12,6 +12,10 @@ def fail(m): sys.exit('Input error: ' + m)
 def text(x, y, s, cls='s', a='middle'):
     return f'<text class="{cls}" x="{x}" y="{y}" text-anchor="{a}">{escape(str(s))}</text>'
 
+def same_value(a, b):
+    # JSON numbers compare by value, but Python also equates False with 0 and True with 1.
+    return isinstance(a, bool) == isinstance(b, bool) and a == b
+
 def case(c, spec, top):
     act, cols, limit = spec['actors'], spec['columns'], spec.get('limit')
     X = {n: LEFT + i * GAP for i, n in enumerate(act)}
@@ -22,7 +26,8 @@ def case(c, spec, top):
     split = None; down = {}; dashed = []
     for i, st in enumerate(steps):
         if len(st['values']) != len(cols): fail(f"{c['name']}, step {i+1}: values and columns differ in length")
-        if split is None and len(set(map(str, st['values']))) > 1: split = i
+        values = st['values']
+        if split is None and any(not same_value(values[0], v) for v in values[1:]): split = i
         if 'offline' in st: down[st['offline']] = y0 + i * ROW
         if 'online' in st and st['online'] in down: dashed.append((st['online'], down.pop(st['online']), y0 + i * ROW))
     dashed += [(n, y, end) for n, y in down.items()]
