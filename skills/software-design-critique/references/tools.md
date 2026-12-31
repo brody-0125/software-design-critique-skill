@@ -51,12 +51,38 @@ $Q verify concurrency.qnt --main=atomic --invariant=noOversell --backend=tlc
 - The first `verify` downloads the checker, so it needs network access.
 - `run` executes randomly. No violation still means only "No counterexample within bounds".
 - The default `verify` backend, Apalache, limits the number of steps. `--backend=tlc` explores every state of a finite model. Either way, report the bounds on constants such as the number of workers.
-- Read the final `[ok]` or `[violation]` and its cause. "reached a deadlock" means that no next step exists, not that the property was violated. If that is normal termination, add a stutter action.
+- Quint 0.35.1 passes `-deadlock` to TLC, which **disables** deadlock checking. An `[ok]` result above covers `noOversell`, not whether a worker can proceed. Recheck the flag when upgrading Quint.
+- If a checker reports a deadlock, no next step is enabled. Decide whether the state is an intended stop before adding a self-loop. An unconditional stutter can hide a stall.
 - Check large models one at a time. In parallel they can run out of memory or ports and end without a result. With neither `[ok]` nor `[violation]`, the result is undetermined.
 - Do not reproduce textbook Raft or 2PC. Model the behavior in the code and documents under review, and note the code or sentence behind each action.
 - Merging work that takes several steps in the code into one action hides race conditions.
 - Model message loss, duplication, retries, and process crashes as separate actions.
 - If the repository already has a TLA+ specification, check it with TLC as it is instead of translating it.
+
+### Can a nonterminal state get stuck?
+
+Save this as `progress.qnt`. Only phase 2 is terminal. The only work action increments the phase, so its guard tells us exactly when work is possible.
+
+```quint
+module progress {
+  var phase: int
+  action init = phase' = 0
+  val canAdvance = phase < 1
+  action step = all { canAdvance, phase' = phase + 1 }
+  val safe = phase <= 2
+  val notStuck = phase == 2 or canAdvance
+}
+```
+
+```sh
+$Q typecheck progress.qnt
+$Q verify progress.qnt --main=progress --invariant=safe --backend=tlc
+$Q verify progress.qnt --main=progress --invariant=notStuck --backend=tlc
+```
+
+The first check of an invariant passes: neither 0 nor 1 exceeds 2. The second reports a violation at 1: the system has not finished, but it cannot advance. Allowing an idle step would not change that result. Change `phase < 1` to `phase < 2` and rerun both checks. Now the system can reach phase 2 and both invariants hold.
+
+For multiple work actions, check that the state is terminal or at least one work action is enabled. Include all preconditions and exclude idle steps. This checks whether work is possible, not whether a scheduler will choose it or the system will eventually finish.
 
 ## Permission relationships: Alloy
 

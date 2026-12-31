@@ -15,6 +15,10 @@ confirmed_rejection() {
       grep -Fq 'raise AssertionError("search disagrees with membership")' out.txt &&
         grep -Fxq 'AssertionError: search disagrees with membership' out.txt &&
         ! grep -Fq 'no counterexample' out.txt ;;
+    stalled:1)
+      grep -Fxq 'Error: Invariant q_inv is violated.' out.txt &&
+        grep -Fxq 'phase = 0' out.txt && grep -Fxq 'phase = 1' out.txt &&
+        grep -Fq '[violation]' out.txt ;;
     sale:1)
       grep -Fxq 'Error: Invariant q_inv is violated.' out.txt &&
         grep -Eq 'atomic_stock_pc = .*"sold"' out.txt &&
@@ -38,7 +42,8 @@ expect_rejection() {
 
 # Negative controls: the same exit code can also indicate a tool failure.
 check_failure_modes() {
-  if confirmed_rejection opa bash -c 'echo "OPA failed."; exit 1' ||
+  if confirmed_rejection stalled bash -c 'echo "Error: Invariant q_inv is violated."; echo "[violation]"; exit 1' ||
+     confirmed_rejection opa bash -c 'echo "OPA failed."; exit 1' ||
      confirmed_rejection opa bash -c 'echo "26 cases compared, mismatches: 8"; exit 1' ||
      confirmed_rejection opa bash -c 'echo "27 cases compared, mismatches: 0"; exit 1' ||
      confirmed_rejection python bash -c 'echo "RuntimeError: fixture"; exit 1' ||
