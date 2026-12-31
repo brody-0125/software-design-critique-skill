@@ -23,7 +23,15 @@ echo "partial = Or(old, Bool('unbound'))" >> policy_z3.py
 printf '\ndefault count := 0\ncount := 1 if allow\n' >> policy.rego
 expect_rejection 'OPA: a symbolic result is incomplete' model python3 rego_diff.py policy.rego partial
 expect_rejection 'OPA: numeric results are not Booleans' query python3 rego_diff.py policy.rego old --query data.authz.count
-python3 property_test.py >/dev/null; ok 'Property tests: the correct implementation passes'
+o="$(python3 property_test.py)"
+[ "$o" = 'no counterexample found (configured max_examples=1000)' ] || bad "Unexpected property report: $o"
+ok 'Property tests: report the configured budget, not a count'
+# The strategy runs out of inputs before it can reach the smaller budget.
+sed -e 's/^@given.*/@given(st.just([0]), st.sampled_from([0, 1]))/' \
+    -e 's/^MAX_EXAMPLES = 1000$/MAX_EXAMPLES = 17/' property_test.py > finite.py
+o="$(python3 finite.py)"
+[ "$o" = 'no counterexample found (configured max_examples=17)' ] || bad "Unexpected finite report: $o"
+ok 'Property tests: a two-key search reports its own budget'
 sed 's/lo = m + 1/lo = m + 2/' property_test.py > mutant.py
 expect_rejection 'Property tests: the mutant is caught' python python3 mutant.py
 o="$(python3 "$S/scripts/trace.py" trace_quota.json out.svg)"

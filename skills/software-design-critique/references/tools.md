@@ -78,6 +78,7 @@ crosshair check --analysis_kind=PEP316 target.py
 ```
 
 - If code exists, test the real code with property-based tests in its own language: Kotest or jqwik for Kotlin and Java, fast-check for TypeScript.
+- In `property_test.py`, `max_examples` is a budget, not a count. Hypothesis can stop early when a strategy has no more inputs. Do not report the budget as the number of cases checked.
 - Start with property-based tests, and move to Dafny only if needed.
 
 ```
