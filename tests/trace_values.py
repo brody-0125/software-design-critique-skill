@@ -30,3 +30,19 @@ for row, step in [([0, -0.0], "none"), ([10, 9], 1), ([False, 0], 1), ([1, "1"],
     report, bands, _ = render(quota)
     assert report == [f"Check | first diverging step: {step}"], row
     assert len(bands) == (0 if step == "none" else 1), row
+
+# A Boolean can be explicitly marked bad but is not a numeric quota value.
+for options, row, expected in [
+    ({"bad": [False]}, [False, 0], ["False"]),
+    ({"bad": [0]}, [False, 0], ["0"]),
+    ({"bad": [True]}, [1, True], ["True"]),
+    ({"bad": [1]}, [1, True], ["1"]),
+    ({"bad": [1]}, [1.0, "1"], ["1.0"]),
+    ({"limit": 0}, [True, 1], ["1"]),
+    ({"limit": -1, "bad": [True]}, [False, True], ["True"]),
+    ({"limit": 1, "bad": [False]}, [False, 2], ["False", "2"]),
+]:
+    case = {"name": "Check", "steps": [{"values": row}]}
+    _, _, violations = render({**quota, "limit": None, **options, "cases": [case]})
+    if violations != expected:
+        raise AssertionError((options, row, violations, expected))

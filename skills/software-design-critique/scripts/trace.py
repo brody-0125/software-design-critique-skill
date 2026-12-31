@@ -55,7 +55,8 @@ def case(c, spec, top):
             if width(nt['text']) > GAP - 24: fail(f"note is too long: {nt['text']}")
             o.append(text(X[nt['at']] + 12, y + 18 if st.get('arrows') else y + 4, nt['text'], 's', 'start'))
         for x, v in zip(cx, st['values']):
-            bad = limit is not None and isinstance(v, (int, float)) and v > limit or v in spec.get('bad', [])
+            over_limit = limit is not None and type(v) in (int, float) and v > limit
+            bad = over_limit or any(same_value(v, item) for item in spec.get('bad', []))
             if bad: o.append(f'<rect class="bad" x="{x-36}" y="{y-14}" width="72" height="26" rx="4"/>')
             o.append(text(x, y + 4, v, 'badt' if bad else 'v'))
     return o, end + 14, right, split

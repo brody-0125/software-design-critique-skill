@@ -10,6 +10,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- In trace diagrams, marking `false` as a violation no longer highlights `0`, and marking `true` no longer highlights `1` (or vice versa). Numeric limits apply only to numbers.
+
 - Clarify that the pinned Quint command skips TLC deadlock checks. The guide now shows how to distinguish a stalled state from normal termination even when idle steps are possible.
 
 - The self-tests now copy only the templates they use. A Python cache in the assets directory no longer stops the runner before the first check.
