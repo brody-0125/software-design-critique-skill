@@ -12,6 +12,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- SVG trace cells preserve consecutive spaces so reviewers can see which value contains an extra space.
+
 - Trace diagrams now quote text values so reviewers can tell the number `1` from the string `"1"` in either column.
 
 - `rego_diff.py` now compares string samples as literal text instead of failing at the first string. It stops with exit code 2 if a sample contains a surrogate code point or a code point above U+2FFFF.

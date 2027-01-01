@@ -71,6 +71,7 @@ def main():
         print(c['name'], '| first diverging step:', 'none' if split is None else split + 1)
     css = '''text{font-family:system-ui,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR",sans-serif;font-size:12px;fill:#444}
 .h{font-size:14px;font-weight:600;fill:#111}.v{font-size:14px;fill:#111}.badt{font-size:14px;font-weight:600;fill:#8f1f1f}
+.v,.badt{white-space:pre}
 .bg{fill:#fff}.band{fill:#fff3d6}.bad{fill:#fbe3e3;stroke:#b33;stroke-width:.7}
 .life{stroke:#999;fill:none}.dash{stroke-dasharray:3 4}.arr{stroke:#333;stroke-width:1.4;fill:none}.cut{stroke:#b33;stroke-width:2;fill:none}'''
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{y}" viewBox="0 0 {w} {y}" role="img">'
