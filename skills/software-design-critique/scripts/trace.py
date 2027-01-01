@@ -2,6 +2,7 @@
 """Draw a counterexample with several actors as a sequence diagram in SVG.
 Usage: trace.py input.json output.svg    See assets/trace_quota.json for the input format."""
 import json, sys
+from decimal import Decimal, InvalidOperation
 from html import escape
 
 GAP, COL, ROW, LEFT = 150, 96, 60, 70
@@ -55,7 +56,7 @@ def case(c, spec, top):
             if width(nt['text']) > GAP - 24: fail(f"note is too long: {nt['text']}")
             o.append(text(X[nt['at']] + 12, y + 18 if st.get('arrows') else y + 4, nt['text'], 's', 'start'))
         for x, v in zip(cx, st['values']):
-            over_limit = limit is not None and type(v) in (int, float) and v > limit
+            over_limit = limit is not None and type(v) in (int, Decimal) and v > limit
             bad = over_limit or any(same_value(v, item) for item in spec.get('bad', []))
             if bad: o.append(f'<rect class="bad" x="{x-36}" y="{y-14}" width="72" height="26" rx="4"/>')
             label = json.dumps(v, ensure_ascii=False) if isinstance(v, str) else v
@@ -64,7 +65,12 @@ def case(c, spec, top):
 
 def main():
     if len(sys.argv) != 3: sys.exit(__doc__)
-    spec = json.load(open(sys.argv[1], encoding='utf-8'))
+    # Preserve decimal tokens in cells, limits and explicit violations alike.
+    with open(sys.argv[1], encoding='utf-8') as src:
+        try:
+            spec = json.load(src, parse_float=Decimal)
+        except InvalidOperation:
+            fail('decimal value outside the supported range')
     body, y, w = [], 14, 0
     for c in spec['cases']:
         o, y, r, split = case(c, spec, y); body += o; w = max(w, r + 12); y += 18
