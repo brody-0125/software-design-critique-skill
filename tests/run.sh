@@ -235,6 +235,8 @@ has "$o" '[ok]' 'Quint: the corrected guard allows work until termination'
 o="$(java -jar "$SDC_TOOLS/alloy.jar" exec -f -o out relations.als 2>&1)"
 grep -Eq 'run +reachable +.*[[:space:]]SAT[[:space:]]*$' <<<"$o" || { echo "$o"; bad 'Alloy: no witness for reachable'; }
 ok 'Alloy: the fixed rule allows a user'
+grep -Eq 'check +directOnly +.*[[:space:]]SAT[[:space:]]*$' <<<"$o" || { echo "$o"; bad 'Alloy: no counterexample to directOnly'; }
+ok 'Alloy: a user can inherit Admin without direct assignment'
 grep -E 'check +v1 .*[^N]SAT' <<<"$o" >/dev/null && ok 'Alloy: finds a counterexample to the broken rule' || { echo "$o"; bad 'Alloy v1'; }
 grep -E 'check +v2 .*UNSAT' <<<"$o" >/dev/null && ok 'Alloy: the fixed rule holds within scope' || { echo "$o"; bad 'Alloy v2'; }
 "$SDC_TOOLS/dafny/dafny" verify search.dfy >/dev/null; ok 'Dafny: binary search is proved'
