@@ -70,7 +70,7 @@ The tests check that each template accepts a correct design and rejects a broken
 
 ## Limits
 
-- If a Rego comparison stops with `Incomplete comparison` (exit code 2), check the reported case. Either the model did not simplify to true or false, or the query returned a non-Boolean value.
+- If a Rego comparison stops with `Incomplete comparison` (exit code 2), check the reported case. Either the model did not simplify to true or false, or the query returned a non-Boolean value. For a missing attribute, check that the model tests presence or sets an explicit default.
 - A property that holds in a model does not prove that the implementation is correct.
 - In small internal trials, a strong model without this skill found the same seeded defects. The skill did not improve the detection rate. It changed how claims were verified and recorded, and it used more tokens and time.
 - The skill has not been tested in Cursor or ChatGPT yet. It follows the shared format those products document.

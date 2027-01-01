@@ -40,7 +40,8 @@ if len(real) != len(cases): sys.exit('Unexpected number of results. Check the qu
 bad = 0
 for index, (c, r) in enumerate(zip(cases, real), 1):
     sub = [(P.K[k], BoolVal(k in c)) for k in P.ATTRS]
-    sub += [(P.V[k], P.V[k].sort().cast(c.get(k, P.ATTRS[k][0]))) for k in P.ATTRS]
+    # Absent values stay symbolic: a sample is not a policy default.
+    sub += [(P.V[k], P.V[k].sort().cast(v)) for k, v in c.items()]
     decision = simplify(substitute(model, *sub))
     if not (is_true(decision) or is_false(decision)):
         print(f'Incomplete comparison at case {index}: model did not return a Boolean literal.', file=sys.stderr)
