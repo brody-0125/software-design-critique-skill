@@ -58,7 +58,8 @@ def case(c, spec, top):
             over_limit = limit is not None and type(v) in (int, float) and v > limit
             bad = over_limit or any(same_value(v, item) for item in spec.get('bad', []))
             if bad: o.append(f'<rect class="bad" x="{x-36}" y="{y-14}" width="72" height="26" rx="4"/>')
-            o.append(text(x, y + 4, v, 'badt' if bad else 'v'))
+            label = json.dumps(v, ensure_ascii=False) if isinstance(v, str) else v
+            o.append(text(x, y + 4, label, 'badt' if bad else 'v'))
     return o, end + 14, right, split
 
 def main():

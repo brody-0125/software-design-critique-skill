@@ -14,7 +14,8 @@ def render(spec):
         svg = ElementTree.parse(dst)
     bands = [node.attrib["y"] for node in svg.iter() if node.get("class") == "band"]
     violations = [node.text for node in svg.iter() if node.get("class") == "badt"]
-    return output.splitlines(), bands, violations
+    cells = [node.text for node in svg.iter() if node.get("class") in ("v", "badt")]
+    return output.splitlines(), bands, violations, cells
 
 # Plain assert statements disappear under -O and -OO.
 def check(actual, expected, label):
@@ -30,11 +31,11 @@ check(len(baseline[1]), 1, "Quota band count")
 check(baseline[2], ["15"] * 4, "Quota violations")
 for case in quota["cases"]:
     case["steps"][0]["values"][1] = 10.0
-check(render(quota), baseline, "Numeric spelling changed the trace")
+check(render(quota)[:3], baseline[:3], "Numeric spelling changed the trace")
 
 for row, step in [([0, -0.0], "none"), ([10, 9], 1), ([False, 0], 1), ([1, "1"], 1)]:
     quota["cases"] = [{"name": "Check", "steps": [{"values": row}]}]
-    report, bands, _ = render(quota)
+    report, bands, _, _ = render(quota)
     check(report, [f"Check | first diverging step: {step}"], f"Divergence for {row}")
     check(len(bands), 0 if step == "none" else 1, f"Band count for {row}")
 
@@ -50,5 +51,20 @@ for options, row, expected in [
     ({"limit": 1, "bad": [False]}, [False, 2], ["False", "2"]),
 ]:
     case = {"name": "Check", "steps": [{"values": row}]}
-    _, _, violations = render({**quota, "limit": None, **options, "cases": [case]})
+    _, _, violations, _ = render({**quota, "limit": None, **options, "cases": [case]})
     check(violations, expected, f"Violations for {row} with {options}")
+
+# A correct divergence band is not enough if the labels look identical.
+for row, expected, flagged in [
+    ([1, "1"], ["1", '"1"'], ["1"]),
+    (["1", 1], ['"1"', "1"], ["1"]),
+    ([True, "True"], ["True", '"True"'], []),
+    ([None, "None"], ["None", '"None"'], []),
+    (['"1"', "<한&글>"], [r'"\"1\""', '"<한&글>"'], []),
+]:
+    case = {"name": "Check", "steps": [{"values": row}]}
+    report, bands, violations, cells = render({**quota, "bad": [1], "cases": [case]})
+    check(cells, expected, f"Cell labels for {row}")
+    check(report, ["Check | first diverging step: 1"], f"Reported step for {row}")
+    check(len(bands), 1, f"Band count for {row}")
+    check(violations, flagged, f"Numeric flag for {row}")
