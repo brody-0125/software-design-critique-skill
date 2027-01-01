@@ -47,7 +47,7 @@ def case(c, spec, top, columns, right):
     for i, st in enumerate(steps):
         values = st['values']
         if split is None and any(not same_value(values[0], v) for v in values[1:]): split = i
-        if 'offline' in st: down[st['offline']] = y0 + i * ROW
+        if 'offline' in st: down.setdefault(st['offline'], y0 + i * ROW)
         if 'online' in st and st['online'] in down: dashed.append((st['online'], down.pop(st['online']), y0 + i * ROW))
     dashed += [(n, y, end) for n, y in down.items()]
     if split is not None:

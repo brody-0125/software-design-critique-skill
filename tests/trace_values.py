@@ -131,3 +131,22 @@ for node, box in zip(flagged, boxes, strict=True):
 for i in (2, 4):
     end = int(boxes[i].get("x")) + int(boxes[i].get("width"))
     check(end < int(boxes[i+1].get("x")), True, "Neighboring violations are separate")
+
+# A repeated disconnect report must not move the start of an outage.
+def outages(markers):
+    steps = [{"values": [0, int(i == 1)], **event} for i, event in enumerate(markers)]
+    case = {"name": "Network", "steps": steps}
+    report, svg = draw({**quota, "actors": ["A", "B"], "cases": [case]})
+    check(report.strip(), "Network | first diverging step: 2", "Outage divergence")
+    return [n.get("d") for n in svg.iter() if n.get("class") == "life dash"]
+
+down, up = {"offline": "A"}, {"online": "A"}
+for end in (up, {}):
+    expected = outages([down, {}, {}, end])
+    check(len(expected), 1, "One outage for A")
+    check(outages([down, {}, down, end]), expected, "Uninterrupted outage")
+other = {"offline": "B"}
+two = outages([down, other, {}, up])
+check(len(two), 2, "Independent outages")
+check(outages([down, other, down, up]), two, "Independent start times")
+check(len(outages([down, up, down, up])), 2, "A can disconnect again after reconnecting")
