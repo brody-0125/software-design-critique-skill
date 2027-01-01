@@ -12,6 +12,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The Rego comparator stops with exit code 2 when a scalar path is also a parent of another input path. It names both paths instead of losing a value or raising a traceback.
+
 - Trace diagrams now report an input error for an unknown actor in an online or offline event instead of ignoring a reconnect or raising a traceback.
 
 - The Z3 template now uses separate names for values and presence flags. A Boolean field named `stock?` no longer stands for the presence of `stock`.

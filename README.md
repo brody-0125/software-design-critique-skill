@@ -78,6 +78,7 @@ The tests check that each template accepts a correct design and rejects a broken
 
 ## Limits
 
+- Declare only leaf paths in `ATTRS`. A scalar `preview` cannot also contain `preview.enabled`. Compare these two input shapes separately.
 - If a Rego comparison stops with `Incomplete comparison` (exit code 2), check the reported case. The model may not simplify to true or false, the query may return a non-Boolean value, or a string sample may contain a surrogate code point or a code point above U+2FFFF. For a missing attribute, check that the model tests presence or sets an explicit default.
 - A property that holds in a model does not prove that the implementation is correct.
 - In small internal trials, a strong model without this skill found the same seeded defects. The skill did not improve the detection rate. It changed how claims were verified and recorded, and it used more tokens and time.
