@@ -14,6 +14,11 @@ opa = os.environ.get('OPA') or os.path.join(os.environ.get('SDC_TOOLS', os.path.
 MISSING = object()
 size = 1
 for path, samples in P.ATTRS.items():
+    # A later scalar would replace the subtree that nest() built for its children.
+    for i, char in enumerate(path):
+        if char == '.' and path[:i] in P.ATTRS:
+            print(f'Incomplete comparison: {path[:i]} is a scalar and a parent of {path}.', file=sys.stderr)
+            sys.exit(2)
     # A custom model can declare Int directly. Z3's cast would truncate 1.5 to 1.
     if is_int(P.V[path]) and any(type(v) is not int for v in samples):
         print(f'Incomplete comparison for {path}: an Int term requires integer samples.', file=sys.stderr)

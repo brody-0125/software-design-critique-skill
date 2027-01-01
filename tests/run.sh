@@ -47,6 +47,29 @@ echo "partial = Or(old, Bool('unbound'))" >> policy_z3.py
 printf '\ndefault count := 0\ncount := 1 if allow\n' >> policy.rego
 expect_rejection 'OPA: a symbolic result is incomplete' model python3 rego_diff.py policy.rego partial
 expect_rejection 'OPA: numeric results are not Booleans' query python3 rego_diff.py policy.rego old --query data.authz.count
+# No scalar can also be a parent object. Check both orders before invoking OPA.
+for child in preview.enabled preview.options.enabled; do
+  for pair in "'preview', '$child'" "'$child', 'preview'"; do
+    sed -e "s/^ATTRS = .*/ATTRS = {k: [True, False] for k in ($pair)}/" -e '/^old =/,$d' "$S/assets/policy_z3.py" > policy_z3.py
+    echo "flag = true('preview')" >> policy_z3.py
+    status=0
+    OPA="$W/no-opa" python3 -B rego_diff.py policy.rego flag >out.txt 2>&1 || status=$?
+    [ "$status" = 2 ] && grep -Fq "Incomplete comparison: preview is a scalar and a parent of $child." out.txt || bad 'Expected a path conflict before OPA'
+    if grep -Eq 'Traceback|cases compared|leads to an allow' out.txt; then bad 'Unexpected verdict on conflicting paths'; fi
+  done
+done
+ok 'OPA: a scalar parent conflicts with a nested path in either order'
+
+sed -e "s/^ATTRS = .*/ATTRS = {k: [True, False] for k in ('preview', 'preview2.enabled', 'preview2.verbose')}/" -e '/^old =/,$d' "$S/assets/policy_z3.py" > policy_z3.py
+echo "flag = true('preview2.enabled')" >> policy_z3.py
+cat > preview.rego <<'REGO'
+package preview
+default flag := false
+flag if input.preview2.enabled
+REGO
+o="$(python3 -B rego_diff.py preview.rego flag --query data.preview.flag)"
+has "$o" '27 cases compared, mismatches: 0' 'OPA: similar names and sibling paths still work'
+
 # A literal question mark in a Boolean key must not turn it into another key's presence bit.
 cat > labels.rego <<'REGO'
 package inventory
