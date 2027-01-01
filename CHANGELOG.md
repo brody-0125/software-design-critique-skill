@@ -12,6 +12,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The policy template rejects mixed or unsupported sample types. The Rego comparison also stops when a custom integer model would truncate a fractional sample.
+
 - A repeated offline report no longer shortens the dashed interval in a trace. The interval starts at the first disconnect and ends when that actor reconnects or the trace ends.
 
 - Trace diagrams widen value columns and violation highlights together so long numbers stay separated and their final digits remain visible in page exports.

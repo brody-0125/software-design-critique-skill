@@ -71,6 +71,36 @@ PY
     has "$o" '3 cases compared, mismatches: 0' "OPA: $rule quantity agrees ($samples)"
   done
 done
+# A fractional quantity cannot be represented by an integer term. The template
+# must also diagnose it when it appears first, before a sort has been selected.
+reject_fraction() {
+  local status=0
+  compare_stock guarded >out.txt 2>&1 || status=$?
+  [ "$status" = 2 ] && grep -Fq 'Incomplete comparison' out.txt && grep -Fq 'stock.quantity' out.txt || bad 'Invalid quantity was not reported'
+  if grep -Eq 'Traceback|cases compared' out.txt; then bad 'Invalid quantity yielded a verdict or traceback'; fi
+}
+for samples in '0, 0.5, 1' '0.5, 0, 1' '0, 1, 0.5' '1, 0.5, 0' '0.5, 1, 0' '1, 0, 0.5'; do
+  sed -e "s/^ATTRS = .*/ATTRS = {'stock.quantity': [$samples]}/" -e '/^old =/,$d' "$S/assets/policy_z3.py" > policy_z3.py
+  echo "guarded = And(K['stock.quantity'], V['stock.quantity'] > 0)" >> policy_z3.py
+  reject_fraction
+done
+ok 'OPA: unsupported samples never select the inferred sort'
+
+cat > policy_z3.py <<'PY'
+from z3 import *
+path = 'stock.quantity'
+ATTRS = {path: [0, 0.5, 1]}
+K, V = {path: Bool('present')}, {path: Int('quantity')}
+guarded = And(K[path], V[path] > 0)
+PY
+reject_fraction
+ok 'OPA: an explicit integer term cannot discard a fraction'
+sed "s/Int('quantity')/Real('quantity')/" policy_z3.py > real.py
+mv real.py policy_z3.py
+status=0
+compare_stock guarded >out.txt 2>&1 || status=$?
+[ "$status" = 1 ] && grep -Fxq '4 cases compared, mismatches: 1' out.txt || bad 'Real quantity did not expose the mismatch'
+ok 'OPA: real quantity exposes the difference at 0.5'
 # The six characters \u{41} are a separate sample from A, not an escape.
 cat > shipping.rego <<'REGO'
 package shipping

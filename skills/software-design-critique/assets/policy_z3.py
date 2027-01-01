@@ -1,5 +1,6 @@
 """Check policy properties and compare policy versions. Adapt ATTRS and the rules to your policy.
 rego_diff.py imports the formulas from this file to compare them with OPA, so do not copy them elsewhere."""
+import sys
 from z3 import *
 
 # Input paths and the values to compare. Write nested paths as 'user.suspended'.
@@ -7,7 +8,13 @@ from z3 import *
 ATTRS = {'owner': [True, False], 'admin': [True, False], 'suspended': [True, False]}
 
 SORT = {bool: BoolSort(), int: IntSort(), str: StringSort()}
-V = {n: Const(n, SORT[type(d[0])]) for n, d in ATTRS.items()}  # value
+def inferred_sort(path, samples):
+    if not samples or type(samples[0]) not in SORT or any(type(v) is not type(samples[0]) for v in samples):
+        print(f'Incomplete comparison for {path}: use a nonempty list of booleans, a list of integers or a list of strings.', file=sys.stderr)
+        sys.exit(2)
+    return SORT[type(samples[0])]
+
+V = {n: Const(n, inferred_sort(n, d)) for n, d in ATTRS.items()}  # value
 K = {n: Bool(n + '?') for n in ATTRS}                           # is it present?
 
 def true(n):  return And(K[n], V[n])        # Rego: input.x
