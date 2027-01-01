@@ -6,12 +6,16 @@ import sys
 from tempfile import TemporaryDirectory
 from xml.etree import ElementTree
 
-def render(spec):
+def draw(spec):
     with TemporaryDirectory() as folder:
         src, dst = Path(folder) / "input.json", Path(folder) / "trace.svg"
         src.write_text(spec if isinstance(spec, str) else json.dumps(spec), encoding="utf-8")
         output = subprocess.check_output([sys.executable, sys.argv[1], src, dst], text=True)
         svg = ElementTree.parse(dst)
+    return output, svg.getroot()
+
+def render(spec):
+    output, svg = draw(spec)
     bands = [node.attrib["y"] for node in svg.iter() if node.get("class") == "band"]
     violations = [node.text for node in svg.iter() if node.get("class") == "badt"]
     cells = [node.text for node in svg.iter() if node.get("class") in ("v", "badt")]
@@ -28,6 +32,7 @@ def check(actual, expected, label):
 
 quota = json.loads(Path("trace_quota.json").read_text(encoding="utf-8"))
 baseline = render(quota)
+check(draw(quota)[1].get("width"), "638", "Compact quota page")
 expected = [f"{case['name']} | first diverging step: {step}"
             for case, step in zip(quota["cases"], (3, "none"))]
 check(baseline[0], expected, "Quota divergence")
@@ -100,3 +105,29 @@ for row, options, step, flagged in [
     check(report, ['Raw | first diverging step: ' + step], 'Raw comparison: ' + row)
     check(len(bands), 0 if step == 'none' else 1, 'Band: ' + row)
     check(violations, flagged, 'Raw violations: ' + row)
+
+# Use a conservative minimum footprint instead of requiring a particular font.
+long = "10.0000000000000001"
+large = "9007199254740993"
+source = f'''{{"title":"Quota","desc":"Check","actors":["Worker","Server"],
+  "columns":["Used","Actual"],"limit":10,"cases":[
+    {{"name":"A","steps":[{{"values":[10,{long}]}},{{"values":[10,15]}}]}},
+    {{"name":"B","steps":[{{"values":[{large}.0,{large}]}},{{"values":[{large},{large}.0]}}]}}
+  ]}}'''
+_, drawing = draw(source)
+page = int(drawing.get("width"))
+values = [n for n in drawing.iter() if n.get("class") in ("v", "badt")]
+boxes = [n for n in drawing.iter() if n.get("class") == "bad"]
+check([n.text for n in values], ["10", long, "10", "15", large + ".0", large, large, large + ".0"], "Exact labels")
+centers = [int(n.get("x")) for n in values]
+check(centers, centers[:2] * 4, "Columns aligned across cases and steps")
+flagged = [n for n in values if n.get("class") == "badt"]
+check(len(boxes), 6, "Wide trace violation boxes")
+for node, box in zip(flagged, boxes, strict=True):
+    x, size = int(box.get("x")), int(box.get("width"))
+    check(x * 2 + size, 2 * int(node.get("x")), "Centered violation")
+    check(size >= 8 * len(node.text), True, "Room for every digit")
+    check(x > 220 and x + size < page, True, "Box inside the value area")
+for i in (2, 4):
+    end = int(boxes[i].get("x")) + int(boxes[i].get("width"))
+    check(end < int(boxes[i+1].get("x")), True, "Neighboring violations are separate")

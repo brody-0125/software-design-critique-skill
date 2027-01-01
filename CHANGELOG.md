@@ -12,6 +12,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Trace diagrams widen value columns and violation highlights together so long numbers stay separated and their final digits remain visible in page exports.
+
 - Trace diagrams preserve decimal precision when comparing values, displaying the first difference and flagging violations. A value just above the limit no longer rounds down to the limit.
 
 - SVG trace cells preserve consecutive spaces so reviewers can see which value contains an extra space.
