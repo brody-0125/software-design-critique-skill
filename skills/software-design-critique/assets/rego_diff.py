@@ -37,11 +37,20 @@ if p.returncode:
 real = json.loads(p.stdout).get('result', [{'expressions': [{'value': []}]}])[0]['expressions'][0]['value']
 if len(real) != len(cases): sys.exit('Unexpected number of results. Check the query path and the default value.')
 
+def sample(term, value, index):
+    if not (is_string(term) and isinstance(value, str)):
+        return term.sort().cast(value)
+    if any(0xD800 <= ord(c) <= 0xDFFF or ord(c) > 0x2FFFF for c in value):
+        print(f'Incomplete comparison at case {index}: string outside the supported Unicode range.', file=sys.stderr)
+        sys.exit(2)
+    # Z3 parses backslash-u escapes in StringVal. Keep the sample literal.
+    return StringVal(value.replace('\\', r'\u{5c}'), ctx=term.ctx)
+
 bad = 0
 for index, (c, r) in enumerate(zip(cases, real), 1):
     sub = [(P.K[k], BoolVal(k in c)) for k in P.ATTRS]
     # Absent values stay symbolic: a sample is not a policy default.
-    sub += [(P.V[k], P.V[k].sort().cast(v)) for k, v in c.items()]
+    sub += [(P.V[k], sample(P.V[k], v, index)) for k, v in c.items()]
     decision = simplify(substitute(model, *sub))
     if not (is_true(decision) or is_false(decision)):
         print(f'Incomplete comparison at case {index}: model did not return a Boolean literal.', file=sys.stderr)
