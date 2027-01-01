@@ -42,6 +42,28 @@ python3 rego_diff.py policy.rego old
 - `not input.x` holds when x is missing as well as when it is false. Used in a deny condition, it can turn a failed lookup into an allow.
 - For Cedar policies, consider Cedar's own `symcc` analysis before translating to Z3. It has not been tested with these templates.
 
+### Empty parent objects
+
+With `ATTRS = {'preview.enabled': [True, False]}`, the comparator sends three inputs: the flag set to true, the flag set to false, and `{}`. It builds a parent object only when at least one of its leaves is present. It never sends `{"preview": {}}`.
+
+If your input format permits both shapes, check whether your rule distinguishes them. Run this example in a fresh scratch directory with `$T` set to the tools folder:
+
+```bash
+cat > preview.rego <<'REGO'
+package preview
+default highlight := false
+highlight if input.preview.enabled == true
+highlight if input.preview == {}
+REGO
+for input in '{}' '{"preview": {}}' '{"preview": {"enabled": true}}'; do
+  echo "$input" | "$T/opa" eval --stdin-input -f raw -d preview.rego data.preview.highlight
+done
+```
+
+OPA returns `false`, `true`, then `true`. The model `eq('preview.enabled', True)` returns false for both missing flags and true for the last input. It agrees on all three generated cases but disagrees on the empty parent. Remove the last rule and rerun the loop: the empty parent now returns false too.
+
+If the rule depends on the parent, report that limit and compare the parent shapes separately. Adding `preview` as a scalar alongside its child cannot represent an empty object.
+
 ## Architecture: Quint
 
 ```
