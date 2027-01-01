@@ -14,6 +14,7 @@ bash $S/scripts/setup.sh policy
 python3 policy_z3.py
 ```
 
+- Give each attribute in `ATTRS` a nonempty list of one type: Python booleans, integers or strings. The template checks every sample before inferring the sort. The comparator also requires integer samples for an explicitly declared Z3 `Int`. It exits 2 instead of truncating a fraction. For fractional quantities, declare a `Real` term explicitly if that matches the policy.
 - Translate rules with `true`, `isnt`, and `eq`. They keep a missing value distinct from false.
 - Guard numeric comparisons with presence, for example `And(K['quantity'], V['quantity'] >= 1)`. If the policy specifies a default of zero, model it explicitly with `If(K['quantity'], V['quantity'], 0)`. The comparator leaves absent values symbolic. If the decision still depends on one, the comparison is incomplete; changing the sample order cannot supply a default.
 - If integer overflow matters, use BitVec instead of Int. On BitVec, `<` is a signed comparison; use ULT for unsigned.

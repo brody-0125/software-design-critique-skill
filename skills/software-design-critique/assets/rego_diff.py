@@ -13,7 +13,12 @@ model = getattr(P, a.model)
 opa = os.environ.get('OPA') or os.path.join(os.environ.get('SDC_TOOLS', os.path.expanduser('~/.software-design-critique')), 'opa')
 MISSING = object()
 size = 1
-for d in P.ATTRS.values(): size *= len(d) + 1
+for path, samples in P.ATTRS.items():
+    # A custom model can declare Int directly. Z3's cast would truncate 1.5 to 1.
+    if is_int(P.V[path]) and any(type(v) is not int for v in samples):
+        print(f'Incomplete comparison for {path}: an Int term requires integer samples.', file=sys.stderr)
+        sys.exit(2)
+    size *= len(samples) + 1
 if size > 200000: sys.exit('%d cases is too many. Reduce the values in ATTRS.' % size)
 cases = [{k: v for k, v in zip(P.ATTRS, c) if v is not MISSING}
          for c in itertools.product(*[d + [MISSING] for d in P.ATTRS.values()])]
