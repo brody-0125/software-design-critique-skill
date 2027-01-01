@@ -150,3 +150,16 @@ two = outages([down, other, {}, up])
 check(len(two), 2, "Independent outages")
 check(outages([down, other, down, up]), two, "Independent start times")
 check(len(outages([down, up, down, up])), 2, "A can disconnect again after reconnecting")
+
+# A declared actor may already be online. An undeclared one has no lifeline.
+check(outages([down, {"online": "B"}, up]), outages([down, {}, up]), "Already online")
+for key in ("online", "offline"):
+    steps = [{"values": [0, 0], **down}, {"values": [0, 1], key: "a"}]
+    spec = {**quota, "actors": ["A", "B"], "cases": [{"name": "Network", "steps": steps}]}
+    with TemporaryDirectory() as folder:
+        src, dst = Path(folder) / "input.json", Path(folder) / "trace.svg"
+        src.write_text(json.dumps(spec), encoding="utf-8")
+        result = subprocess.run([sys.executable, sys.argv[1], src, dst], capture_output=True, text=True)
+        check(result.returncode != 0, True, f"Reject unknown {key} actor")
+        check(result.stderr.strip(), "Input error: unknown actor: a", f"Explain unknown {key} actor")
+        check(dst.exists(), False, f"No diagram for unknown {key} actor")

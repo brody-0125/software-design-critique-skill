@@ -12,6 +12,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Trace diagrams now report an input error for an unknown actor in an online or offline event instead of ignoring a reconnect or raising a traceback.
+
 - The Z3 template now uses separate names for values and presence flags. A Boolean field named `stock?` no longer stands for the presence of `stock`.
 
 - The policy template rejects mixed or unsupported sample types. The Rego comparison also stops when a custom integer model would truncate a fractional sample.
