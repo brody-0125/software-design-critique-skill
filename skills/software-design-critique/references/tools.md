@@ -15,6 +15,7 @@ python3 policy_z3.py
 ```
 
 - Translate rules with `true`, `isnt`, and `eq`. They keep a missing value distinct from false.
+- Guard numeric comparisons with presence, for example `And(K['quantity'], V['quantity'] >= 1)`. If the policy specifies a default of zero, model it explicitly with `If(K['quantity'], V['quantity'], 0)`. The comparator leaves absent values symbolic. If the decision still depends on one, the comparison is incomplete; changing the sample order cannot supply a default.
 - If integer overflow matters, use BitVec instead of Int. On BitVec, `<` is a signed comparison; use ULT for unsigned.
 - String regular expressions, nonlinear arithmetic, and quantifiers often end up undetermined. Reduce them to enumerations or finite cases.
 

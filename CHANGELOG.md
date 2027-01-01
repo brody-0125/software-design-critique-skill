@@ -10,6 +10,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- `rego_diff.py` no longer substitutes the first sample for a missing attribute. If the model cannot decide without that value, the comparison stops with exit code 2.
+
 - In trace diagrams, marking `false` as a violation no longer highlights `0`, and marking `true` no longer highlights `1` (or vice versa). Numeric limits apply only to numbers.
 
 - Clarify that the pinned Quint command skips TLC deadlock checks. The guide now shows how to distinguish a stalled state from normal termination even when idle steps are possible.

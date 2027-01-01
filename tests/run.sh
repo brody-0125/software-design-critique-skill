@@ -47,6 +47,30 @@ echo "partial = Or(old, Bool('unbound'))" >> policy_z3.py
 printf '\ndefault count := 0\ncount := 1 if allow\n' >> policy.rego
 expect_rejection 'OPA: a symbolic result is incomplete' model python3 rego_diff.py policy.rego partial
 expect_rejection 'OPA: numeric results are not Booleans' query python3 rego_diff.py policy.rego old --query data.authz.count
+# Missing values must not inherit the first sample. Only the temporary model changes.
+cat > inventory.rego <<'REGO'
+package inventory
+default reorder := false
+reorder if input.stock.quantity >= 1
+REGO
+for samples in '0, 1' '1, 0'; do
+  cat > policy_z3.py <<PY
+from z3 import *
+path = 'stock.quantity'
+ATTRS = {path: [$samples]}
+K, V = {path: Bool('present')}, {path: Int('quantity')}
+threshold = V[path] >= 1
+guarded = And(K[path], threshold)
+defaulted = If(K[path], V[path], 0) >= 1
+PY
+  compare_stock() { python3 -B rego_diff.py inventory.rego "$1" --query data.inventory.reorder; }
+  expect_rejection "OPA: missing quantity stays symbolic ($samples)" model compare_stock threshold
+  grep -Fq 'Incomplete comparison at case 3:' out.txt || bad 'Expected only the missing quantity to be incomplete'
+  for rule in guarded defaulted; do
+    o="$(compare_stock "$rule")"
+    has "$o" '3 cases compared, mismatches: 0' "OPA: $rule quantity agrees ($samples)"
+  done
+done
 o="$(python3 property_test.py)"
 [ "$o" = 'no counterexample found (configured max_examples=1000)' ] || bad "Unexpected property report: $o"
 ok 'Property tests: report the configured budget, not a count'
