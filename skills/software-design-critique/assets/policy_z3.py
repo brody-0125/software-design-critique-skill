@@ -14,8 +14,9 @@ def inferred_sort(path, samples):
         sys.exit(2)
     return SORT[type(samples[0])]
 
-V = {n: Const(n, inferred_sort(n, d)) for n, d in ATTRS.items()}  # value
-K = {n: Bool(n + '?') for n in ATTRS}                           # is it present?
+# A path can itself end in '?'. Keep value and presence symbols in separate namespaces.
+V = {n: Const('value.' + n, inferred_sort(n, d)) for n, d in ATTRS.items()}
+K = {n: Bool('present.' + n) for n in ATTRS}
 
 def true(n):  return And(K[n], V[n])        # Rego: input.x
 def isnt(n):  return Not(true(n))           # Rego: not input.x (holds when missing)
