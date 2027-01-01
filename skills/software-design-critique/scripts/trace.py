@@ -17,16 +17,34 @@ def same_value(a, b):
     # JSON numbers compare by value, but Python also equates False with 0 and True with 1.
     return isinstance(a, bool) == isinstance(b, bool) and a == b
 
-def case(c, spec, top):
+def cell_label(value):
+    return json.dumps(value, ensure_ascii=False) if isinstance(value, str) else str(value)
+
+def column_layout(spec):
+    # Share the widest label in each column across both the original and improved cases.
+    # Estimate 14px text without depending on a font renderer. Allow extra room for wide glyphs.
+    widths = [max(COL, width(name) + 12) for name in spec['columns']]
+    for case in spec['cases']:
+        for i, step in enumerate(case['steps'], 1):
+            if len(step['values']) != len(widths):
+                fail(f"{case['name']}, step {i}: values and columns differ in length")
+            for j, value in enumerate(step['values']):
+                span = sum(12 if c in '0123456789.-+E' else 16 for c in cell_label(value))
+                widths[j] = max(widths[j], span + 40)  # 8 inside the box and 12 outside on each side
+    left = LEFT + (len(spec['actors']) - 1) * GAP + 110 - COL // 2
+    columns = []
+    for size in widths:
+        columns.append((left + size // 2, size // 2 - 12))
+        left += size
+    return columns, left + 2
+
+def case(c, spec, top, columns, right):
     act, cols, limit = spec['actors'], spec['columns'], spec.get('limit')
     X = {n: LEFT + i * GAP for i, n in enumerate(act)}
-    cx = [LEFT + (len(act) - 1) * GAP + 110 + i * COL for i in range(len(cols))]
-    right = cx[-1] + 50
     head = top + 52; y0 = head + 50; steps = c['steps']; end = y0 + (len(steps) - 1) * ROW + 28
     o = [text(20, top + 16, c['name'], 'h', 'start')]
     split = None; down = {}; dashed = []
     for i, st in enumerate(steps):
-        if len(st['values']) != len(cols): fail(f"{c['name']}, step {i+1}: values and columns differ in length")
         values = st['values']
         if split is None and any(not same_value(values[0], v) for v in values[1:]): split = i
         if 'offline' in st: down[st['offline']] = y0 + i * ROW
@@ -35,7 +53,7 @@ def case(c, spec, top):
     if split is not None:
         y = y0 + split * ROW
         o.append(f'<rect class="band" x="12" y="{y-30}" width="{right-12}" height="{ROW-4}" rx="4"/>')
-    o += [text(X[n], head, n, 'h') for n in act] + [text(x, head, n) for x, n in zip(cx, cols)]
+    o += [text(X[n], head, n, 'h') for n in act] + [text(x, head, n) for (x, _), n in zip(columns, cols)]
     for n in act:
         y = head + 10
         for m, a, b in sorted((d for d in dashed if d[0] == n), key=lambda d: d[1]):
@@ -55,13 +73,12 @@ def case(c, spec, top):
             if nt['at'] not in X: fail(f"unknown actor: {nt['at']}")
             if width(nt['text']) > GAP - 24: fail(f"note is too long: {nt['text']}")
             o.append(text(X[nt['at']] + 12, y + 18 if st.get('arrows') else y + 4, nt['text'], 's', 'start'))
-        for x, v in zip(cx, st['values']):
+        for (x, half), v in zip(columns, st['values']):
             over_limit = limit is not None and type(v) in (int, Decimal) and v > limit
             bad = over_limit or any(same_value(v, item) for item in spec.get('bad', []))
-            if bad: o.append(f'<rect class="bad" x="{x-36}" y="{y-14}" width="72" height="26" rx="4"/>')
-            label = json.dumps(v, ensure_ascii=False) if isinstance(v, str) else v
-            o.append(text(x, y + 4, label, 'badt' if bad else 'v'))
-    return o, end + 14, right, split
+            if bad: o.append(f'<rect class="bad" x="{x-half}" y="{y-14}" width="{2*half}" height="26" rx="4"/>')
+            o.append(text(x, y + 4, cell_label(v), 'badt' if bad else 'v'))
+    return o, end + 14, split
 
 def main():
     if len(sys.argv) != 3: sys.exit(__doc__)
@@ -71,9 +88,10 @@ def main():
             spec = json.load(src, parse_float=Decimal)
         except InvalidOperation:
             fail('decimal value outside the supported range')
-    body, y, w = [], 14, 0
+    columns, right = column_layout(spec)
+    body, y, w = [], 14, right + 12
     for c in spec['cases']:
-        o, y, r, split = case(c, spec, y); body += o; w = max(w, r + 12); y += 18
+        o, y, split = case(c, spec, y, columns, right); body += o; y += 18
         print(c['name'], '| first diverging step:', 'none' if split is None else split + 1)
     css = '''text{font-family:system-ui,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR",sans-serif;font-size:12px;fill:#444}
 .h{font-size:14px;font-weight:600;fill:#111}.v{font-size:14px;fill:#111}.badt{font-size:14px;font-weight:600;fill:#8f1f1f}
