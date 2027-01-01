@@ -47,6 +47,33 @@ echo "partial = Or(old, Bool('unbound'))" >> policy_z3.py
 printf '\ndefault count := 0\ncount := 1 if allow\n' >> policy.rego
 expect_rejection 'OPA: a symbolic result is incomplete' model python3 rego_diff.py policy.rego partial
 expect_rejection 'OPA: numeric results are not Booleans' query python3 rego_diff.py policy.rego old --query data.authz.count
+# A literal question mark in a Boolean key must not turn it into another key's presence bit.
+cat > labels.rego <<'REGO'
+package inventory
+default by_flag := false
+default by_presence := false
+by_flag if input["stock?"]
+by_presence if { is_boolean(input["stock?"]); is_number(input.stock) }
+REGO
+for attrs in "'stock': [0, 3], 'stock?': [True, False]" "'stock?': [True, False], 'stock': [0, 3]"; do
+  sed -e "s/^ATTRS = .*/ATTRS = {$attrs}/" -e '/^old =/,$d' "$S/assets/policy_z3.py" > policy_z3.py
+  echo "marked = true('stock?')" >> policy_z3.py
+  python3 -B - <<'PY'
+from policy_z3 import K, marked
+from z3 import Solver, Not, sat
+s = Solver()
+s.add(marked, Not(K['stock']))
+if s.check() != sat:
+    raise SystemExit('The flag must be able to hold when stock is missing')
+PY
+  o="$(python3 -B rego_diff.py labels.rego marked --query data.inventory.by_flag)"
+  grep -Fxq '9 cases compared, mismatches: 0' <<<"$o" || bad 'Boolean flag did not match'
+  status=0
+  python3 -B rego_diff.py labels.rego marked --query data.inventory.by_presence >out.txt || status=$?
+  [ "$status" = 1 ] && grep -Fxq '9 cases compared, mismatches: 3' out.txt || bad 'Quantity presence matched the flag'
+done
+ok 'Z3 and OPA: literal flag names stay independent of presence in either order'
+
 # Missing values must not inherit the first sample. Only the temporary model changes.
 cat > inventory.rego <<'REGO'
 package inventory
