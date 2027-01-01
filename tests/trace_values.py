@@ -9,7 +9,7 @@ from xml.etree import ElementTree
 def render(spec):
     with TemporaryDirectory() as folder:
         src, dst = Path(folder) / "input.json", Path(folder) / "trace.svg"
-        src.write_text(json.dumps(spec), encoding="utf-8")
+        src.write_text(spec if isinstance(spec, str) else json.dumps(spec), encoding="utf-8")
         output = subprocess.check_output([sys.executable, sys.argv[1], src, dst], text=True)
         svg = ElementTree.parse(dst)
     bands = [node.attrib["y"] for node in svg.iter() if node.get("class") == "band"]
@@ -80,3 +80,23 @@ for row in (["a b", "a  b"], ["a  b", "a b"]):
     check(report, ["Spaces | first diverging step: 1"], "Spacing divergence")
     check(len(bands), 1, "Spacing band count")
     check(violations, ['"a  b"'], "Spacing violation")
+
+# Write the source tokens directly: generating the input with floats would
+# erase the distinction before the CLI runs.
+for row, options, step, flagged in [
+    ('10,10.0000000000000001', '"limit":10', '1', ['10.0000000000000001']),
+    ('9007199254740993,9007199254740993.0', '"limit":9007199254740992', 'none',
+     ['9007199254740993', '9007199254740993.0']),
+    ('9007199254740992,9007199254740993', '"bad":[9007199254740993.0]', '1', ['9007199254740993']),
+    ('9007199254740993,9007199254740994', '"limit":9007199254740993.0', '1', ['9007199254740994']),
+    ('0,1e-400', '"limit":0', '1', ['1E-400']),
+    ('false,0.0', '"bad":[false]', '1', ['False']),
+    ('10,10.0', '"limit":10', 'none', []),
+]:
+    source = ('{"title":"Quota","desc":"Check","actors":["Worker","Server"],'
+              '"columns":["Used","Actual"],' + options +
+              ',"cases":[{"name":"Raw","steps":[{"values":[' + row + ']}]}]}')
+    report, bands, violations, _ = render(source)
+    check(report, ['Raw | first diverging step: ' + step], 'Raw comparison: ' + row)
+    check(len(bands), 0 if step == 'none' else 1, 'Band: ' + row)
+    check(violations, flagged, 'Raw violations: ' + row)

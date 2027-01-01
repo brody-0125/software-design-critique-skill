@@ -12,6 +12,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Trace diagrams preserve decimal precision when comparing values, displaying the first difference and flagging violations. A value just above the limit no longer rounds down to the limit.
+
 - SVG trace cells preserve consecutive spaces so reviewers can see which value contains an extra space.
 
 - Trace diagrams now quote text values so reviewers can tell the number `1` from the string `"1"` in either column.
