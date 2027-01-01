@@ -6,6 +6,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Document installation with the shared `skills` installer.
+
 - Run the full skill self-tests on pull requests to `main` and on pushes to `main`.
 
 ### Fixed
