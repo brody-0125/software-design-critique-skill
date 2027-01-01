@@ -119,6 +119,18 @@ has "$o" 'Original (limit 10) | first diverging step: 3' 'Diagram: finds the div
 python3 -c 'import xml.dom.minidom as m; m.parse("out.svg")'; ok 'Diagram: valid SVG'
 python3 "$ROOT/tests/trace_values.py" "$S/scripts/trace.py"
 ok 'Diagram: compare scalar values before formatting'
+# A valid SVG and a correct text report do not guarantee the highlight exists.
+sed 's/class="band"/class="lost"/' "$S/scripts/trace.py" > missing-band.py
+for mode in -O -OO; do
+  python3 "$mode" "$ROOT/tests/trace_values.py" "$S/scripts/trace.py"
+  status=0
+  python3 "$mode" "$ROOT/tests/trace_values.py" missing-band.py >out.txt 2>&1 || status=$?
+  if [ "$status" != 1 ] || ! grep -Fxq 'AssertionError: Quota band count: expected 1, got 0' out.txt; then
+    cat out.txt >&2
+    bad "Diagram: $mode did not identify the missing band"
+  fi
+  ok "Diagram: $mode rejects a missing divergence band"
+done
 
 [ "${1:-}" = --all ] || exit 0
 bash "$S/scripts/setup.sh" architecture relations proof >/dev/null
