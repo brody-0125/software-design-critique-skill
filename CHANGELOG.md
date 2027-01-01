@@ -6,6 +6,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Show how to compare an absent parent with an empty object in OPA when a Rego rule distinguishes them.
+
 - Document installation with the shared `skills` installer.
 
 - Run the full skill self-tests on pull requests to `main` and on pushes to `main`.
