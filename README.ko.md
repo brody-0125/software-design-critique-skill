@@ -27,7 +27,15 @@
 
 ## 설치
 
-`skills/software-design-critique` 폴더를 에이전트가 읽는 스킬 폴더에 복사합니다. 폴더 이름은 바꾸지 않습니다.
+Node.js 22.20 이상이 있으면 외부 설치 도구인 [skills](https://github.com/vercel-labs/skills)로 설치합니다. 실행하면 어떤 에이전트에 설치할지 묻습니다.
+
+```bash
+npx skills add brody-0125/software-design-critique-skill
+```
+
+`-g`를 붙이면 현재 프로젝트가 아니라 사용자 계정에 설치합니다.
+
+직접 설치하려면 `skills/software-design-critique` 폴더를 에이전트가 읽는 스킬 폴더에 복사합니다. 폴더 이름은 바꾸지 않습니다.
 
 | 에이전트 | 프로젝트 폴더 | 개인 폴더 |
 |---|---|---|

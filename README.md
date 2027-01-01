@@ -27,7 +27,15 @@ Tools are optional and installed only when needed. Without code execution, the s
 
 ## Install
 
-Copy `skills/software-design-critique` into the skills folder your agent reads. Keep the folder name.
+With Node.js 22.20 or later, run the third-party [skills](https://github.com/vercel-labs/skills) installer. It asks which agents to install for:
+
+```bash
+npx skills add brody-0125/software-design-critique-skill
+```
+
+Add `-g` to install for your user account instead of the current project.
+
+To install by hand, copy `skills/software-design-critique` into the skills folder your agent reads. Keep the folder name.
 
 | Agent | Project folder | Personal folder |
 |---|---|---|
