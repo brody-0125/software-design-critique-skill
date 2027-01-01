@@ -71,6 +71,33 @@ PY
     has "$o" '3 cases compared, mismatches: 0' "OPA: $rule quantity agrees ($samples)"
   done
 done
+# The six characters \u{41} are a separate sample from A, not an escape.
+cat > shipping.rego <<'REGO'
+package shipping
+default express := false
+express if input.dest.zone in {"east", "", "서울", "😀", "\"x\"", "A"}
+REGO
+cat > policy_z3.py <<'PY'
+from z3 import *
+path = 'dest.zone'
+ATTRS = {path: ['east', 'west', '', '서울', '😀', '"x"', r'\u{41}', 'A']}
+K, V = {path: Bool('present')}, {path: String('zone')}
+express = And(K[path], Or([V[path] == v for v in ['east', '', '서울', '😀', '"x"', 'A']]))
+opposite = Not(express)
+PY
+compare_zone() { python3 -B rego_diff.py shipping.rego "$1" --query data.shipping.express; }
+o="$(compare_zone express)"
+has "$o" '9 cases compared, mismatches: 0' 'OPA: nested text stays literal and absent differs from empty'
+status=0
+compare_zone opposite >out.txt 2>&1 || status=$?
+[ "$status" = 1 ] && grep -Fxq '9 cases compared, mismatches: 9' out.txt || bad 'Expected nine string mismatches'
+ok 'OPA: the opposite string rule disagrees on every case'
+echo "ATTRS[path] = ['east', '\U00030000']" >> policy_z3.py
+status=0
+compare_zone express >out.txt 2>&1 || status=$?
+[ "$status" = 2 ] && grep -Fxq 'Incomplete comparison at case 2: string outside the supported Unicode range.' out.txt || bad 'Unsupported text was not reported'
+ok 'OPA: stop on a string outside the solver alphabet'
+
 o="$(python3 property_test.py)"
 [ "$o" = 'no counterexample found (configured max_examples=1000)' ] || bad "Unexpected property report: $o"
 ok 'Property tests: report the configured budget, not a count'
