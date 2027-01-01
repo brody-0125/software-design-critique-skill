@@ -15,6 +15,10 @@ def render(spec):
     bands = [node.attrib["y"] for node in svg.iter() if node.get("class") == "band"]
     violations = [node.text for node in svg.iter() if node.get("class") == "badt"]
     cells = [node.text for node in svg.iter() if node.get("class") in ("v", "badt")]
+    # XML retains both spaces even when the viewer collapses them during layout.
+    if any("  " in cell for cell in cells):
+        css = svg.findtext("{http://www.w3.org/2000/svg}style", "")
+        check(".v,.badt{white-space:pre}" in "".join(css.split()), True, "Cell whitespace")
     return output.splitlines(), bands, violations, cells
 
 # Plain assert statements disappear under -O and -OO.
@@ -68,3 +72,11 @@ for row, expected, flagged in [
     check(report, ["Check | first diverging step: 1"], f"Reported step for {row}")
     check(len(bands), 1, f"Band count for {row}")
     check(violations, flagged, f"Numeric flag for {row}")
+
+for row in (["a b", "a  b"], ["a  b", "a b"]):
+    case = {"name": "Spaces", "steps": [{"values": row}]}
+    report, bands, violations, cells = render({**quota, "bad": ["a  b"], "cases": [case]})
+    check(cells, [json.dumps(value) for value in row], "Space counts")
+    check(report, ["Spaces | first diverging step: 1"], "Spacing divergence")
+    check(len(bands), 1, "Spacing band count")
+    check(violations, ['"a  b"'], "Spacing violation")
