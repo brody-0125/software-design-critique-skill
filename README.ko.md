@@ -65,7 +65,14 @@ software-design-critique로 docs/payment-retry.md 설계를 검토해줘
 - Quint 검사에는 Java 21과 Node.js가 필요합니다. Quint가 내려받는 검사기는 Java 21을 요구합니다. Alloy도 같은 JDK에서 실행할 수 있습니다.
 - 도구를 처음 설치할 때: 네트워크
 
-`scripts/setup.sh`는 공식 릴리스와 패키지 저장소에서 도구를 받아 `~/.software-design-critique`에 설치합니다. 위치는 환경 변수 `SDC_TOOLS`로 바꿉니다. OPA와 Dafny는 Linux와 macOS에서 자동으로 설치하며, Linux arm64에서는 Dafny를 자동으로 설치하지 않습니다.
+`scripts/setup.sh`는 `policy`, `rego`, `algorithm`에 필요한 패키지를 설치할 때 현재 셸의 `python3`로 pip를 실행합니다. pip가 실패하면 설치를 중단합니다. 첫 번째 명령으로 가상 환경을 한 번 만들고, 도구를 설치하거나 검증을 실행할 셸마다 두 번째 명령으로 활성화하세요.
+
+```bash
+python3 -m venv "$HOME/.venvs/software-design-critique"
+. "$HOME/.venvs/software-design-critique/bin/activate"
+```
+
+`SDC_TOOLS`로 OPA, Quint, Alloy, Dafny의 설치 경로를 지정합니다. 기본값은 `~/.software-design-critique`입니다. 이 변수는 Python 환경을 바꾸지 않습니다. Linux와 macOS에서는 OPA와 Dafny를 자동으로 설치합니다. 단, Linux arm64에서는 Dafny를 직접 설치해야 합니다.
 
 ## 시험
 

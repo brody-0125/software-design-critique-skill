@@ -14,6 +14,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Python tool setup now reports the first pip error and stops instead of retrying with `--break-system-packages`.
+
 - Trace diagrams now reject duplicate actor names instead of drawing multiple actors on the same lifeline. Names remain case-sensitive.
 
 - The Rego comparator stops with exit code 2 when a scalar path is also a parent of another input path. It names both paths instead of losing a value or raising a traceback.

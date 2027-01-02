@@ -2,6 +2,15 @@
 
 In the commands, replace `$S` with the path to this skill folder and `$T` with the path to the tools folder. The tools folder is `~/.software-design-critique`; set the `SDC_TOOLS` environment variable to change it. Copy templates into your working folder before editing them.
 
+The `policy`, `rego` and `algorithm` targets install Python packages with `python3 -m pip`. Changing `SDC_TOOLS` does not redirect pip. Create a virtual environment once and activate it in each shell you use for setup and verification:
+
+```bash
+python3 -m venv "$HOME/.venvs/software-design-critique"
+. "$HOME/.venvs/software-design-critique/bin/activate"
+```
+
+If pip fails, setup stops and prints the error. Check that the intended environment is active before retrying.
+
 ## Running checks
 
 - Give every check a time limit, for example `timeout 300`. If it runs out, shrink the model and report the smaller bounds instead of repeating the same run.

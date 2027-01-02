@@ -65,7 +65,14 @@ Review this design with software-design-critique: docs/payment-retry.md
 - Java 21 and Node.js for the Quint checks. Quint downloads a checker that requires Java 21. Alloy also runs on this JDK.
 - Network access the first time a tool is installed
 
-`scripts/setup.sh` downloads tools from their official releases and package registries into `~/.software-design-critique`. Set `SDC_TOOLS` to change the location. OPA and Dafny install automatically on Linux and macOS; Dafny has no automatic install on Linux arm64.
+For `policy`, `rego` and `algorithm`, `scripts/setup.sh` runs pip with the `python3` on your path. It stops if pip fails. Create a virtual environment once, then activate it in each shell where you install tools or run checks:
+
+```bash
+python3 -m venv "$HOME/.venvs/software-design-critique"
+. "$HOME/.venvs/software-design-critique/bin/activate"
+```
+
+`SDC_TOOLS` selects the directory for OPA, Quint, Alloy and Dafny (default: `~/.software-design-critique`). It does not select a Python environment. OPA and Dafny install automatically on Linux and macOS, except that Dafny needs manual installation on Linux arm64.
 
 ## Test
 
