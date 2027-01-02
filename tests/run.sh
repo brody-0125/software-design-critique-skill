@@ -77,7 +77,8 @@ has "$o" 'old: deny suspended accounts | counterexample' 'Z3: finds a counterexa
 has "$o" 'new: deny suspended accounts | holds in the model' 'Z3: the fixed policy holds'
 grep -Fxq 'new: deny when suspension is unknown | holds in the model' <<<"$o" || { echo "$o"; bad 'Z3: expected denial when suspension is unknown'; }
 ok 'Z3: the new policy denies requests when suspension is unknown'
-has "$(python3 rego_diff.py policy.rego old)" 'mismatches: 0' 'OPA: the model matches the policy'
+confirmed_opa_agreement python3 rego_diff.py policy.rego old || { cat out.txt >&2; bad 'OPA: expected all 27 cases to agree'; }
+ok 'OPA: the model matches the policy'
 expect_rejection 'OPA: a different policy is reported as a mismatch' opa python3 rego_diff.py policy.rego new
 # Adapt only the temporary copies. Both comparisons used to exit 0.
 echo "partial = Or(old, Bool('unbound'))" >> policy_z3.py
