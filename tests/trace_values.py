@@ -153,13 +153,27 @@ check(len(outages([down, up, down, up])), 2, "A can disconnect again after recon
 
 # A declared actor may already be online. An undeclared one has no lifeline.
 check(outages([down, {"online": "B"}, up]), outages([down, {}, up]), "Already online")
-for key in ("online", "offline"):
-    steps = [{"values": [0, 0], **down}, {"values": [0, 1], key: "a"}]
-    spec = {**quota, "actors": ["A", "B"], "cases": [{"name": "Network", "steps": steps}]}
+
+def reject_actors(actors, steps, error):
+    spec = {**quota, "actors": actors, "cases": [{"name": "Network", "steps": steps}]}
     with TemporaryDirectory() as folder:
         src, dst = Path(folder) / "input.json", Path(folder) / "trace.svg"
         src.write_text(json.dumps(spec), encoding="utf-8")
         result = subprocess.run([sys.executable, sys.argv[1], src, dst], capture_output=True, text=True)
-        check(result.returncode != 0, True, f"Reject unknown {key} actor")
-        check(result.stderr.strip(), "Input error: unknown actor: a", f"Explain unknown {key} actor")
-        check(dst.exists(), False, f"No diagram for unknown {key} actor")
+        check(result.returncode != 0, True, f"Reject {error}")
+        check(result.stderr.strip(), f"Input error: {error}", f"Explain {error}")
+        check(result.stdout, "", f"No report for {error}")
+        check(dst.exists(), False, f"No diagram for {error}")
+
+for key in ("online", "offline"):
+    steps = [{"values": [0, 0], **down}, {"values": [0, 1], key: "a"}]
+    reject_actors(["A", "B"], steps, "unknown actor: a")
+
+# Two declarations with one name would share a lifeline and the same outage.
+steps = [{"values": [0, 0], **down}, {"values": [0, 1], **up}]
+for actors in (["A", "A", "B"], ["A", "B", "A"]):
+    reject_actors(actors, steps, "duplicate actor: A")
+reject_actors(["A", []], steps, "actor names must be strings")
+_, svg = draw({**quota, "actors": ["A", "a"], "cases": [{"name": "Network", "steps": steps}]})
+positions = {n.get("x") for n in svg.iter() if n.get("class") == "h" and n.text in ("A", "a")}
+check(len(positions), 2, "Case-sensitive actor names keep separate lifelines")

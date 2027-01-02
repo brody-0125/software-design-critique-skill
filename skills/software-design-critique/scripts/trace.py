@@ -91,6 +91,11 @@ def main():
             spec = json.load(src, parse_float=Decimal)
         except InvalidOperation:
             fail('decimal value outside the supported range')
+    names = set()
+    for name in spec['actors']:
+        if not isinstance(name, str): fail('actor names must be strings')
+        if name in names: fail(f'duplicate actor: {name}')
+        names.add(name)
     columns, right = column_layout(spec)
     body, y, w = [], 14, right + 12
     for c in spec['cases']:
