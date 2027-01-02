@@ -1,6 +1,13 @@
 # Using the tools
 
-In the commands, replace `$S` with the path to this skill folder and `$T` with the path to the tools folder. The tools folder is `~/.software-design-critique`; set the `SDC_TOOLS` environment variable to change it. Copy templates into your working folder before editing them.
+Set `S` to the absolute path of the folder containing `SKILL.md`. For example, from the repository root, run the following in Bash. If you use a custom tools directory, export `SDC_TOOLS` first so setup and the examples use the same location.
+
+```bash
+S="$PWD/skills/software-design-critique"
+T="${SDC_TOOLS:-$HOME/.software-design-critique}"
+```
+
+Keep these variables in the same shell when you switch to your working folder. Copy the templates you need there before editing them.
 
 The `policy`, `rego` and `algorithm` targets install Python packages with `python3 -m pip`. Changing `SDC_TOOLS` does not redirect pip. Create a virtual environment once and activate it in each shell you use for setup and verification:
 
@@ -19,7 +26,7 @@ If pip fails, setup stops and prints the error. Check that the intended environm
 ## Policies: Z3
 
 ```
-bash $S/scripts/setup.sh policy
+bash "$S/scripts/setup.sh" policy
 python3 policy_z3.py
 ```
 
@@ -32,7 +39,7 @@ python3 policy_z3.py
 ## Policies: comparing against Rego
 
 ```
-bash $S/scripts/setup.sh rego
+bash "$S/scripts/setup.sh" rego
 python3 rego_diff.py policy.rego old
 ```
 
@@ -76,11 +83,11 @@ If the rule depends on the parent, report that limit and compare the parent shap
 ## Architecture: Quint
 
 ```
-bash $S/scripts/setup.sh architecture
-Q=$T/node_modules/.bin/quint
-$Q typecheck concurrency.qnt
-$Q run concurrency.qnt --main=racy --invariant=noOversell --max-steps=10
-$Q verify concurrency.qnt --main=atomic --invariant=noOversell --backend=tlc
+bash "$S/scripts/setup.sh" architecture
+Q="$T/node_modules/.bin/quint"
+"$Q" typecheck concurrency.qnt
+"$Q" run concurrency.qnt --main=racy --invariant=noOversell --max-steps=10
+"$Q" verify concurrency.qnt --main=atomic --invariant=noOversell --backend=tlc
 ```
 
 - The first `verify` downloads the checker, so it needs network access.
@@ -110,9 +117,9 @@ module progress {
 ```
 
 ```sh
-$Q typecheck progress.qnt
-$Q verify progress.qnt --main=progress --invariant=safe --backend=tlc
-$Q verify progress.qnt --main=progress --invariant=notStuck --backend=tlc
+"$Q" typecheck progress.qnt
+"$Q" verify progress.qnt --main=progress --invariant=safe --backend=tlc
+"$Q" verify progress.qnt --main=progress --invariant=notStuck --backend=tlc
 ```
 
 The first check of an invariant passes: neither 0 nor 1 exceeds 2. The second reports a violation at 1: the system has not finished, but it cannot advance. Allowing an idle step would not change that result. Change `phase < 1` to `phase < 2` and rerun both checks. Now the system can reach phase 2 and both invariants hold.
@@ -122,8 +129,8 @@ For multiple work actions, check that the state is terminal or at least one work
 ## Permission relationships: Alloy
 
 ```
-bash $S/scripts/setup.sh relations
-java -jar $T/alloy.jar exec -f -o out relations.als
+bash "$S/scripts/setup.sh" relations
+java -jar "$T/alloy.jar" exec -f -o out relations.als
 ```
 
 - For `check`, SAT means there is a counterexample and UNSAT means there is none within the given scope. For `run`, SAT means an instance exists.
@@ -133,7 +140,7 @@ java -jar $T/alloy.jar exec -f -o out relations.als
 ## Algorithms
 
 ```
-bash $S/scripts/setup.sh algorithm
+bash "$S/scripts/setup.sh" algorithm
 python3 property_test.py
 crosshair check --analysis_kind=PEP316 target.py
 ```
@@ -143,8 +150,8 @@ crosshair check --analysis_kind=PEP316 target.py
 - Start with property-based tests, and move to Dafny only if needed.
 
 ```
-bash $S/scripts/setup.sh proof
-$T/dafny/dafny verify search.dfy
+bash "$S/scripts/setup.sh" proof
+"$T/dafny/dafny" verify search.dfy
 ```
 
 - Dafny proves the code as rewritten in Dafny. Check separately that it corresponds to the production code.

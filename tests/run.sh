@@ -34,6 +34,25 @@ if stage_assets fixture staged "${1:-}" 2>/dev/null; then
 fi
 ok 'Staging: ignore caches but require the templates'
 
+# Check the simple path operands without evaluating or downloading anything from the guide.
+python3 - "$S/references/tools.md" <<'PY'
+import shlex, sys
+from pathlib import Path
+
+seen = set()
+for line in Path(sys.argv[1]).read_text(encoding="utf-8").splitlines():
+    for token in ("$S/scripts/setup.sh", "$Q", "$T/alloy.jar", "$T/dafny/dafny"):
+        if token not in line or not line.startswith(("bash ", "java -jar ", "$", '"$')):
+            continue
+        seen.add(token)
+        for path in ("folder/tool", "work folder/tool"):
+            if path not in shlex.split(line.replace(token, path)):
+                sys.exit(f"Split path in tool guide: {line}")
+if len(seen) != 4:
+    sys.exit("Missing a tool path example")
+PY
+ok 'Guide: tool paths remain single arguments'
+
 # Record pip arguments without touching a real interpreter or package index.
 mkdir stub
 cat > stub/python3 <<'SH'

@@ -14,6 +14,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The Bash examples now keep skill and tool paths containing spaces intact.
+
 - Python tool setup now reports the first pip error and stops instead of retrying with `--break-system-packages`.
 
 - Trace diagrams now reject duplicate actor names instead of drawing multiple actors on the same lifeline. Names remain case-sensitive.
