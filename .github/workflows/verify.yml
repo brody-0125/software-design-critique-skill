@@ -2,11 +2,18 @@ name: Verify skill
 on:
   pull_request:
     branches: [main]
+    paths-ignore: ['README.md', 'README.ko.md', 'CHANGELOG.md']
   push:
     branches: [main]
+    paths-ignore: ['README.md', 'README.ko.md', 'CHANGELOG.md']
 
 permissions:
   contents: read
+
+# The guide under skills/ contains executable fixtures. Do not exclude all Markdown.
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   self-tests:
