@@ -40,8 +40,17 @@ expect_rejection() {
   ok "$label"
 }
 
+# The comparator prints its summary before it finishes reporting missing values.
+confirmed_opa_agreement() {
+  "$@" >out.txt && grep -Fxq '27 cases compared, mismatches: 0' out.txt
+}
+
 # Negative controls: the same exit code can also indicate a tool failure.
 check_failure_modes() {
+  if confirmed_opa_agreement bash -c 'echo "27 cases compared, mismatches: 0"; exit 2' ||
+     confirmed_opa_agreement echo '26 cases compared, mismatches: 0'; then
+    bad 'OPA: a failed or incomplete comparison must not count as agreement'
+  fi
   if confirmed_rejection stalled bash -c 'echo "Error: Invariant q_inv is violated."; echo "[violation]"; exit 1' ||
      confirmed_rejection opa bash -c 'echo "OPA failed."; exit 1' ||
      confirmed_rejection opa bash -c 'echo "26 cases compared, mismatches: 8"; exit 1' ||
