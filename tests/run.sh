@@ -34,6 +34,22 @@ if stage_assets fixture staged "${1:-}" 2>/dev/null; then
 fi
 ok 'Staging: ignore caches but require the templates'
 
+# Record pip arguments without touching a real interpreter or package index.
+mkdir stub
+cat > stub/python3 <<'SH'
+#!/bin/sh
+echo "$*" >> calls.txt
+echo 'fixture: pip refused installation' >&2
+exit 17
+SH
+chmod +x stub/python3
+status=0
+PATH="$W/stub:$PATH" bash "$S/scripts/setup.sh" policy >out.txt 2>err.txt || status=$?
+[ "$status" = 17 ] && grep -Fxq 'fixture: pip refused installation' err.txt || bad 'Lost the original pip error'
+[ "$(wc -l < calls.txt)" -eq 1 ] && ! grep -q -- '--break-system-packages' calls.txt || bad 'Changed pip policy or retried installation'
+if grep -q '^Ready:' out.txt; then bad 'Failed setup reported success'; fi
+ok 'Setup: respect pip policy and report the first failure'
+
 bash "$S/scripts/setup.sh" policy rego algorithm >/dev/null
 o="$(python3 policy_z3.py)"
 grep -Fxq 'new: is any request allowed? | yes' <<<"$o" || { echo "$o"; bad 'Z3: no witness for the new policy'; }
