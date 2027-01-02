@@ -19,6 +19,14 @@ confirmed_rejection() {
       grep -Fxq 'Error: Invariant q_inv is violated.' out.txt &&
         grep -Fxq 'phase = 0' out.txt && grep -Fxq 'phase = 1' out.txt &&
         grep -Fq '[violation]' out.txt ;;
+    oversell:1)
+      # The three workers appear on one line per state. Never sum sales across states.
+      grep -Fxq 'Error: Invariant q_inv is violated.' out.txt &&
+        grep -Fq '[violation]' out.txt &&
+        awk '/racy_stock_pc = / {
+          sold = (/w1 [|]-> "sold"/) + (/w2 [|]-> "sold"/) + (/w3 [|]-> "sold"/)
+          if (sold >= 2) found = 1
+        } END { exit !found }' out.txt ;;
     sale:1)
       grep -Fxq 'Error: Invariant q_inv is violated.' out.txt &&
         grep -Eq 'atomic_stock_pc = .*"sold"' out.txt &&
@@ -45,8 +53,35 @@ confirmed_opa_agreement() {
   "$@" >out.txt && grep -Fxq '27 cases compared, mismatches: 0' out.txt
 }
 
+confirmed_stock_safety() {
+  "$@" >out.txt 2>&1 &&
+    grep -Fxq 'Model checking completed. No error has been found.' out.txt &&
+    grep -Fq '[ok] No violation found' out.txt
+}
+
+# Replay just the relevant lines without starting a JVM for each control.
+stock_report() {
+  local status=$1
+  shift
+  printf '%s\n' "$@"
+  return "$status"
+}
+
 # Negative controls: the same exit code can also indicate a tool failure.
 check_failure_modes() {
+  local violation='Error: Invariant q_inv is violated.' one='racy_stock_pc = [w1 |-> "sold"]'
+  local two='racy_stock_pc = [w3 |-> "sold", w1 |-> "sold"]'
+  local done='Model checking completed. No error has been found.'
+  if confirmed_rejection oversell stock_report 1 '[violation]' ||
+     confirmed_rejection oversell stock_report 1 'Other error' "$two" '[violation]' ||
+     confirmed_rejection oversell stock_report 1 "$violation" "$one" "$one" '[violation]' ||
+     confirmed_rejection oversell stock_report 124 "$violation" "$two" '[violation]' ||
+     confirmed_stock_safety stock_report 0 '[ok] No violation found' ||
+     confirmed_stock_safety stock_report 2 "$done" '[ok] No violation found'; then
+    bad 'Quint: incomplete or failed stock checks must not pass'
+  fi
+  ok 'Quint: reject incomplete and failed stock checks'
+
   if confirmed_opa_agreement bash -c 'echo "27 cases compared, mismatches: 0"; exit 2' ||
      confirmed_opa_agreement echo '26 cases compared, mismatches: 0'; then
     bad 'OPA: a failed or incomplete comparison must not count as agreement'

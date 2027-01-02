@@ -255,8 +255,10 @@ bash "$S/scripts/setup.sh" architecture relations proof >/dev/null
 Q="$SDC_TOOLS/node_modules/.bin/quint"
 # A model that never sells also satisfies noOversell. Require a sale first.
 expect_rejection 'Quint: the atomic model can sell' sale "$Q" verify concurrency.qnt --main=atomic --invariant=neverSold --backend=tlc
-has "$("$Q" verify concurrency.qnt --main=racy --invariant=noOversell --backend=tlc 2>&1 || true)" '[violation]' 'Quint: finds the race condition'
-has "$("$Q" verify concurrency.qnt --main=atomic --invariant=noOversell --backend=tlc 2>&1 || true)" '[ok]' 'Quint: the atomic design holds'
+expect_rejection 'Quint: finds the race condition' oversell "$Q" verify concurrency.qnt --main=racy --invariant=noOversell --backend=tlc
+confirmed_stock_safety "$Q" verify concurrency.qnt --main=atomic --invariant=noOversell --backend=tlc ||
+  { cat out.txt >&2; bad 'Quint: expected a completed atomic check'; }
+ok 'Quint: the atomic design holds'
 # Run the guide's model so the warning stays tied to the pinned adapter.
 sed -n '/^module progress {$/,/^}$/p' "$S/references/tools.md" > progress.qnt
 "$Q" typecheck progress.qnt

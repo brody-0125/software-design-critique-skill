@@ -14,6 +14,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The Quint stock tests now require a state with two workers marked `sold` to confirm overselling. An incomplete or failed atomic check no longer counts as a successful verification.
+
 - The OPA self-test now requires a successful exit and agreement on all 27 cases. A partial result or a failure after the summary no longer passes.
 
 - The Bash examples now keep skill and tool paths containing spaces intact.
